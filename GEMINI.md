@@ -1,8 +1,7 @@
 # portfolio_perso
 
 ## Stack
-- Vite + Vanilla TypeScript + Canvas 2D + WebGL GLSL (0 runtime dependencies)
-- Web Audio API procedural synth (opt-in, muted by default)
+- Vite + Vanilla TypeScript + CSS natif (0 dépendance runtime)
 
 ## Commandes projet
 - Build : `npm run build`
@@ -12,7 +11,7 @@
 - Preview : `npm run preview`
 
 ## Architecture
-- `src/data/profile.ts` : contenu éditable (profil, stack, projets)
-- `src/fx/` : moteurs FX indépendants (Canvas/WebGL, curseur, physique chips, scramble/Konami, audio)
-- `src/ui/render.ts` : rendu DOM sémantique accessible et modal projet
-- `src/style.css` : design tokens pour les 2 modes (`lab` et `webgl`), X-Ray, responsive
+- `public/assets/` : 4 planches photographiques studio (`hero-plate.jpg`, `plate-agent.jpg`, `plate-rust.jpg`, `plate-sql.jpg`)
+- `src/data/content.ts` : contenu minimal éditable (profil, 6 compétences, 4 projets, contact)
+- `src/style.css` : galerie monochrome obsidienne ultra-épurée
+- `src/main.ts` : rendu sémantique, lumière ambiante curseur, révélations au scroll, fiche projet modale, copie d'email

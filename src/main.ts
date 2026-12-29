@@ -1,336 +1,339 @@
 import './style.css';
-import { PROJECTS, type VisualMode } from './data/profile';
-import { synth } from './fx/audio';
-import { DualBackgroundEngine } from './fx/background';
-import { initMagneticCursor } from './fx/cursor';
-import { ChipPhysicsArena } from './fx/physics';
-import { createKonamiTracker, scrambleElement } from './fx/scramble';
-import { fillProjectModal, getSoundIcon, renderApp } from './ui/render';
+import { PROFILE, PROJECTS, SKILLS, type Project } from './data/content';
 
-const MODE_STORAGE_KEY = 'portfolio_visual_mode';
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
-function getInitialMode(): VisualMode {
-  try {
-    const saved = localStorage.getItem(MODE_STORAGE_KEY);
-    if (saved === 'lab' || saved === 'webgl') return saved;
-  } catch {
-    // Ignore storage access errors in restricted contexts.
+const ICON_CLOSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+
+function render(root: HTMLElement): void {
+  const skillsHtml = SKILLS.map(
+    (s) => `
+      <div class="skill-row reveal">
+        <span class="skill-idx">${escapeHtml(s.index)}</span>
+        <span class="skill-name">${escapeHtml(s.name)}</span>
+        <span class="skill-scope">${escapeHtml(s.scope)}</span>
+      </div>
+    `,
+  ).join('');
+
+  const projectsHtml = PROJECTS.map(
+    (p) => `
+      <article class="project-card reveal">
+        <div class="project-media">
+          <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.alt)}" loading="lazy" width="1000" height="750" />
+        </div>
+        <div class="project-meta">
+          <h3 class="project-title">
+            <button type="button" class="project-hit" data-project-id="${escapeHtml(p.id)}">${escapeHtml(p.title)}</button>
+          </h3>
+          <span class="project-info">${escapeHtml(p.category)} · ${escapeHtml(p.year)}</span>
+        </div>
+      </article>
+    `,
+  ).join('');
+
+  root.innerHTML = `
+    <div class="ambient-light" aria-hidden="true"></div>
+    <div class="pointer-dot" id="pointer-dot" aria-hidden="true"></div>
+
+    <div class="shell">
+      <header class="header">
+        <div class="container header-inner">
+          <a href="#top" class="wordmark">${escapeHtml(PROFILE.name)}</a>
+          <nav class="nav" aria-label="Navigation">
+            <a href="#competences">Compétences</a>
+            <a href="#projets">Projets</a>
+            <a href="#contact">Contact</a>
+          </nav>
+        </div>
+      </header>
+
+      <main id="main">
+        <section id="top" class="hero">
+          <div class="container">
+            <h1 class="hero-name">${escapeHtml(PROFILE.name)}</h1>
+            <p class="hero-line">${escapeHtml(PROFILE.line)}</p>
+          </div>
+        </section>
+
+        <section id="competences" class="section">
+          <div class="container">
+            <h2 class="section-label">Compétences</h2>
+            <div class="skills-list">${skillsHtml}</div>
+          </div>
+        </section>
+
+        <section id="projets" class="section">
+          <div class="container">
+            <h2 class="section-label">Projets</h2>
+            <div class="projects-grid">${projectsHtml}</div>
+          </div>
+        </section>
+
+        <section id="contact" class="section contact">
+          <div class="container">
+            <h2 class="section-label">Contact</h2>
+            <div class="contact-email-wrap">
+              <a class="contact-email" href="mailto:${escapeHtml(PROFILE.email)}">${escapeHtml(PROFILE.email)}</a>
+              <button type="button" class="copy-btn" id="copy-email">Copier</button>
+              <span class="sr-only" id="copy-status" aria-live="polite"></span>
+            </div>
+            <div class="contact-links">
+              <a href="${escapeHtml(PROFILE.github)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+              <a href="${escapeHtml(PROFILE.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div class="container footer-inner">
+          <span>${escapeHtml(PROFILE.name)}</span>
+          <span>${new Date().getFullYear()}</span>
+        </div>
+      </footer>
+    </div>
+
+    <div class="modal-backdrop" id="modal" hidden>
+      <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
+        <div class="modal-media">
+          <img id="modal-img" alt="" />
+        </div>
+        <div class="modal-body">
+          <div class="modal-top">
+            <div>
+              <p class="modal-kicker" id="modal-kicker"></p>
+              <h2 class="modal-title" id="modal-title"></h2>
+            </div>
+            <button type="button" class="modal-close" id="modal-close" aria-label="Fermer">${ICON_CLOSE}</button>
+          </div>
+          <p class="modal-summary" id="modal-summary"></p>
+          <div class="modal-foot">
+            <span class="modal-stack" id="modal-stack"></span>
+            <a id="modal-link" class="modal-link" href="#" target="_blank" rel="noopener noreferrer">Voir le projet ↗</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function initAmbientPointer(): void {
+  const reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const fineMq = window.matchMedia('(pointer: fine)');
+  const dot = document.getElementById('pointer-dot');
+
+  let tx = window.innerWidth * 0.5;
+  let ty = window.innerHeight * 0.3;
+  let dx = tx;
+  let dy = ty;
+  let rafId = 0;
+
+  const isEnabled = () => !reducedMq.matches && fineMq.matches;
+
+  const hideDot = () => {
+    if (!dot) return;
+    dot.style.opacity = '0';
+    dot.classList.remove('is-hover');
+  };
+
+  const stopLoop = () => {
+    if (rafId !== 0) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  const tick = () => {
+    dx += (tx - dx) * 0.18;
+    dy += (ty - dy) * 0.18;
+    if (dot) dot.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+    if (Math.abs(tx - dx) < 0.1 && Math.abs(ty - dy) < 0.1) {
+      rafId = 0;
+      return;
+    }
+    rafId = window.requestAnimationFrame(tick);
+  };
+
+  const onMove = (e: PointerEvent) => {
+    if (!isEnabled() || e.pointerType !== 'mouse') {
+      hideDot();
+      stopLoop();
+      return;
+    }
+    tx = e.clientX;
+    ty = e.clientY;
+    document.documentElement.style.setProperty('--mx', `${tx}px`);
+    document.documentElement.style.setProperty('--my', `${ty}px`);
+    if (dot) {
+      dot.style.opacity = '1';
+      const interactive = Boolean((e.target as HTMLElement | null)?.closest('a, button'));
+      dot.classList.toggle('is-hover', interactive);
+    }
+    if (rafId === 0) rafId = window.requestAnimationFrame(tick);
+  };
+
+  const onModeChange = () => {
+    if (!isEnabled()) {
+      stopLoop();
+      hideDot();
+    }
+  };
+
+  const onResize = () => {
+    tx = Math.min(tx, window.innerWidth);
+    ty = Math.min(ty, window.innerHeight);
+    dx = tx;
+    dy = ty;
+    hideDot();
+    stopLoop();
+  };
+
+  window.addEventListener('pointermove', onMove, { passive: true });
+  window.addEventListener('resize', onResize, { passive: true });
+  document.addEventListener('mouseleave', hideDot);
+  reducedMq.addEventListener('change', onModeChange);
+  fineMq.addEventListener('change', onModeChange);
+}
+
+function initReveals(): void {
+  const items = document.querySelectorAll('.reveal');
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+    items.forEach((el) => el.classList.add('is-visible'));
+    return;
   }
-  return 'lab';
-}
-
-function showToast(message: string): void {
-  const el = document.getElementById('toast');
-  if (!el) return;
-  el.textContent = message;
-  el.classList.add('is-visible');
-  window.clearTimeout(Number(el.dataset.timerId || 0));
-  const timerId = window.setTimeout(() => {
-    el.classList.remove('is-visible');
-  }, 2800);
-  el.dataset.timerId = String(timerId);
-}
-
-function printConsoleGreeting(): void {
-  console.log(
-    '%c hugo.dev // dual engine ready ',
-    'background:#22c55e;color:#050709;font-weight:700;padding:4px 8px;border-radius:3px;',
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      }
+    },
+    { threshold: 0.12 },
   );
-  console.log('Raccourcis: [1] LAB · [2] WEBGL · [G] Gravité · [X] X-Ray · [M] Audio · Konami Code');
+  items.forEach((el) => io.observe(el));
+}
+
+function fillModal(p: Project): void {
+  const img = document.getElementById('modal-img') as HTMLImageElement | null;
+  const kicker = document.getElementById('modal-kicker');
+  const title = document.getElementById('modal-title');
+  const summary = document.getElementById('modal-summary');
+  const stack = document.getElementById('modal-stack');
+  const link = document.getElementById('modal-link') as HTMLAnchorElement | null;
+
+  if (img) {
+    img.src = p.image;
+    img.alt = p.alt;
+  }
+  if (kicker) kicker.textContent = `${p.index} · ${p.category} · ${p.year}`;
+  if (title) title.textContent = p.title;
+  if (summary) summary.textContent = p.summary;
+  if (stack) stack.textContent = p.stack.join(' · ');
+  if (link) link.href = p.url;
 }
 
 function bootstrap(): void {
   const root = document.getElementById('app');
   if (!root) return;
 
-  renderApp(root);
+  render(root);
+  initAmbientPointer();
+  initReveals();
 
-  const html = document.documentElement;
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let currentMode: VisualMode = getInitialMode();
-  let overdrive = false;
+  const modal = document.getElementById('modal') as HTMLElement;
+  const sheet = modal.querySelector('.modal-sheet') as HTMLElement;
   let lastFocused: HTMLElement | null = null;
 
-  const canvas = document.getElementById('fx-canvas') as HTMLCanvasElement;
-  const telemetryEngine = document.getElementById('telemetry-engine');
-  const telemetryCoords = document.getElementById('telemetry-coords');
-  const telemetryFps = document.getElementById('telemetry-fps');
-  const panelModeBadge = document.getElementById('panel-mode-badge');
-  const physicsStatus = document.getElementById('physics-status');
-  const skillTooltip = document.getElementById('skill-tooltip');
-  const btnXray = document.getElementById('btn-xray');
-  const btnSound = document.getElementById('btn-sound');
-  const btnGravity = document.getElementById('btn-gravity');
-  const btnReset = document.getElementById('btn-reset-chips');
-  const btnHeroGravity = document.getElementById('btn-hero-gravity');
-  const soundIconSlot = document.getElementById('sound-icon-slot');
-  const soundLabel = document.getElementById('sound-label');
-  const modalBackdrop = document.getElementById('project-modal');
-  const modalDialog = modalBackdrop?.querySelector<HTMLElement>('.modal-dialog') ?? null;
-  const modalClose = document.getElementById('modal-close');
-  const modalCloseSecondary = document.getElementById('modal-close-secondary');
-  const chipsStage = document.getElementById('chips-stage');
-
-  const bg = new DualBackgroundEngine(canvas, currentMode, (t) => {
-    if (telemetryEngine) telemetryEngine.textContent = t.engine;
-    if (telemetryCoords) {
-      telemetryCoords.textContent = `X:${String(t.x).padStart(4, '0')} Y:${String(t.y).padStart(4, '0')}`;
-    }
-    if (telemetryFps) telemetryFps.textContent = `${t.fps} FPS`;
-  });
-
-  const arena = chipsStage ? new ChipPhysicsArena(chipsStage) : null;
-  initMagneticCursor();
-
-  const applyMode = (mode: VisualMode, announce = false) => {
-    currentMode = mode;
-    html.setAttribute('data-theme', mode);
-    try {
-      localStorage.setItem(MODE_STORAGE_KEY, mode);
-    } catch {
-      // Ignore storage access errors.
-    }
-    document.querySelectorAll<HTMLButtonElement>('.mode-btn').forEach((btn) => {
-      btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode));
-    });
-    if (panelModeBadge) {
-      panelModeBadge.textContent = `MODE: ${mode.toUpperCase()}`;
-    }
-    bg.setMode(mode);
-    document.querySelectorAll<HTMLElement>('[data-scramble]').forEach((el) => {
-      if (el.id !== 'hero-title') scrambleElement(el, 380);
-    });
-    if (announce) {
-      synth.playSwitch(mode === 'webgl');
-      showToast(mode === 'lab' ? 'Direction 01 · Labo Cyber-Minimal' : 'Direction 02 · Playground WebGL GLSL');
-    }
-  };
-
-  const syncGravityUI = (active: boolean) => {
-    btnGravity?.setAttribute('aria-pressed', String(active));
-    if (physicsStatus) {
-      physicsStatus.textContent = active
-        ? 'Gravité active · lance les blocs ou clique Reset'
-        : 'Mode grille · cliquez-glissez un bloc ou pressez G';
-    }
-  };
-
-  const toggleGravity = () => {
-    if (!arena) return;
-    const active = arena.toggleGravity();
-    syncGravityUI(active);
-    synth.playPulse();
-    showToast(active ? 'Gravité activée — attrape et lance !' : 'Stack réinitialisée');
-  };
-
-  const toggleXray = () => {
-    const next = html.getAttribute('data-xray') !== 'true';
-    html.setAttribute('data-xray', String(next));
-    btnXray?.setAttribute('aria-pressed', String(next));
-    synth.playClick();
-    if (next) {
-      const nodes = document.querySelectorAll('*').length;
-      showToast(`X-Ray actif · ${nodes} nœuds DOM inspectés`);
-    } else {
-      showToast('X-Ray désactivé');
-    }
-  };
-
-  const toggleSound = () => {
-    const enabled = synth.toggle();
-    btnSound?.setAttribute('aria-pressed', String(enabled));
-    if (soundIconSlot) soundIconSlot.innerHTML = getSoundIcon(enabled);
-    if (soundLabel) soundLabel.textContent = enabled ? 'SFX On' : 'SFX Off';
-    showToast(enabled ? 'Synthé Web Audio activé' : 'Audio coupé');
-  };
-
-  const openModal = (projectId: string) => {
-    const project = PROJECTS.find((p) => p.id === projectId);
-    if (!project || !modalBackdrop || !modalDialog) return;
+  const openModal = (id: string) => {
+    const project = PROJECTS.find((p) => p.id === id);
+    if (!project) return;
     lastFocused = document.activeElement as HTMLElement | null;
-    fillProjectModal(project);
-    modalBackdrop.hidden = false;
+    fillModal(project);
+    modal.hidden = false;
     document.body.style.overflow = 'hidden';
-    modalDialog.focus();
-    synth.playClick();
+    sheet.focus();
   };
 
   const closeModal = () => {
-    if (!modalBackdrop || modalBackdrop.hidden) return;
-    modalBackdrop.hidden = true;
+    if (modal.hidden) return;
+    modal.hidden = true;
     document.body.style.overflow = '';
+    document.getElementById('modal-img')?.removeAttribute('src');
     lastFocused?.focus();
     lastFocused = null;
   };
 
-  // Initial mode sync
-  applyMode(currentMode, false);
-
-  // Mode switcher buttons
-  document.querySelectorAll<HTMLButtonElement>('.mode-btn').forEach((btn) => {
+  document.querySelectorAll<HTMLButtonElement>('[data-project-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const mode = btn.dataset.mode as VisualMode;
-      if (mode === 'lab' || mode === 'webgl') applyMode(mode, true);
-    });
-  });
-
-  // HUD & playground buttons
-  btnXray?.addEventListener('click', toggleXray);
-  btnSound?.addEventListener('click', toggleSound);
-  btnGravity?.addEventListener('click', toggleGravity);
-  btnHeroGravity?.addEventListener('click', () => {
-    document.getElementById('stack')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
-    arena?.enableGravity();
-    syncGravityUI(true);
-    synth.playPulse();
-    showToast('Gravité activée — lance les blocs !');
-  });
-  btnReset?.addEventListener('click', () => {
-    arena?.reset();
-    syncGravityUI(false);
-    synth.playClick();
-    showToast('Stack remise en grille');
-  });
-
-  // Skill chip hover/focus details
-  document.querySelectorAll<HTMLButtonElement>('.skill-chip').forEach((chip) => {
-    const show = () => {
-      const name = chip.dataset.skillLabel ?? '';
-      const detail = chip.dataset.skillDetail ?? '';
-      if (skillTooltip) {
-        const strong = document.createElement('strong');
-        strong.textContent = name;
-        skillTooltip.replaceChildren(strong, document.createTextNode(` — ${detail}`));
-      }
-      synth.playHover();
-    };
-    chip.addEventListener('pointerenter', show);
-    chip.addEventListener('focus', show);
-  });
-
-  // Project cards: 3D tilt, spotlight coordinates & modal trigger
-  document.querySelectorAll<HTMLButtonElement>('.project-card').forEach((card) => {
-    card.addEventListener('pointermove', (e) => {
-      const rect = card.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      card.style.setProperty('--mx', `${x}px`);
-      card.style.setProperty('--my', `${y}px`);
-      if (!reducedMotion && e.pointerType === 'mouse') {
-        const rx = ((y / rect.height) - 0.5) * -5;
-        const ry = ((x / rect.width) - 0.5) * 6;
-        card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-2px)`;
-      }
-    });
-    card.addEventListener('pointerleave', () => {
-      card.style.transform = '';
-    });
-    card.addEventListener('pointerenter', () => {
-      const title = card.querySelector<HTMLElement>('[data-scramble]');
-      if (title) scrambleElement(title, 340);
-      synth.playHover();
-    });
-    card.addEventListener('click', () => {
-      const id = card.dataset.projectId;
+      const id = btn.dataset.projectId;
       if (id) openModal(id);
     });
   });
 
-  // Scramble on hover for brand / kicker
-  document.querySelectorAll<HTMLElement>('.hud [data-scramble], .hero-kicker [data-scramble]').forEach((el) => {
-    el.addEventListener('pointerenter', () => scrambleElement(el, 320));
+  document.getElementById('modal-close')?.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
   });
 
-  // Modal close handlers
-  modalClose?.addEventListener('click', closeModal);
-  modalCloseSecondary?.addEventListener('click', closeModal);
-  modalBackdrop?.addEventListener('click', (e) => {
-    if (e.target === modalBackdrop) closeModal();
-  });
-
-  // Konami overdrive easter egg
-  const checkKonami = createKonamiTracker(() => {
-    overdrive = !overdrive;
-    html.setAttribute('data-overdrive', String(overdrive));
-    bg.setOverdrive(overdrive);
-    if (overdrive) {
-      arena?.enableGravity();
-      syncGravityUI(true);
-      synth.playKonami();
-      showToast('OVERDRIVE UNLOCKED — Konami actif !');
-    } else {
-      synth.playSwitch(currentMode === 'webgl');
-      showToast('Overdrive désactivé');
-    }
-  });
-
-  // Global keyboard shortcuts
   window.addEventListener('keydown', (e) => {
-    const target = e.target as HTMLElement | null;
-    const isInput = target?.matches('input, textarea, select, [contenteditable="true"]');
-    if (isInput) return;
-
+    if (modal.hidden) return;
     if (e.key === 'Escape') {
-      if (modalBackdrop && !modalBackdrop.hidden) {
-        closeModal();
-      } else if (html.getAttribute('data-xray') === 'true') {
-        toggleXray();
-      } else if (arena?.isActive()) {
-        arena.reset();
-        syncGravityUI(false);
-        showToast('Stack réinitialisée');
-      } else if (overdrive) {
-        overdrive = false;
-        html.setAttribute('data-overdrive', 'false');
-        bg.setOverdrive(false);
-        showToast('Overdrive désactivé');
+      closeModal();
+    } else if (e.key === 'Tab') {
+      const focusables = Array.from(
+        sheet.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+      );
+      if (focusables.length === 0) {
+        e.preventDefault();
+        sheet.focus();
+        return;
       }
-      return;
-    }
-
-    // Keep keyboard focus trapped inside the open modal and block background shortcuts.
-    if (modalBackdrop && !modalBackdrop.hidden && modalDialog) {
-      if (e.key === 'Tab') {
-        const focusables = Array.from(
-          modalDialog.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
-        );
-        if (focusables.length === 0) {
-          e.preventDefault();
-          modalDialog.focus();
-          return;
-        }
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && (document.activeElement === first || document.activeElement === modalDialog)) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (!sheet.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && (document.activeElement === first || document.activeElement === sheet)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
       }
-      return;
-    }
-
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (checkKonami(e.key)) return;
-
-    if (e.key === '1') applyMode('lab', true);
-    else if (e.key === '2') applyMode('webgl', true);
-    else if (e.key.toLowerCase() === 'g') toggleGravity();
-    else if (e.key.toLowerCase() === 'x') toggleXray();
-    else if (e.key.toLowerCase() === 'm') toggleSound();
-  });
-
-  // Pulse sound on empty background click
-  document.addEventListener('pointerdown', (e) => {
-    const target = e.target as HTMLElement | null;
-    if (!target?.closest('a, button, .modal-dialog, .hud')) {
-      synth.playPulse();
     }
   });
 
-  printConsoleGreeting();
+  // Inline email copy feedback
+  const copyBtn = document.getElementById('copy-email');
+  const copyStatus = document.getElementById('copy-status');
+  let copyTimer = 0;
+  copyBtn?.addEventListener('click', async () => {
+    const showResult = (label: string, status: string) => {
+      copyBtn.textContent = label;
+      if (copyStatus) copyStatus.textContent = status;
+      window.clearTimeout(copyTimer);
+      copyTimer = window.setTimeout(() => {
+        copyBtn.textContent = 'Copier';
+        if (copyStatus) copyStatus.textContent = '';
+      }, 2000);
+    };
+    try {
+      await navigator.clipboard.writeText(PROFILE.email);
+      showResult('Copié', 'Adresse e-mail copiée');
+    } catch {
+      showResult('Échec', 'Impossible de copier automatiquement');
+    }
+  });
 }
 
 bootstrap();
