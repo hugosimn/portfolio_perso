@@ -25,15 +25,17 @@ function render(root: HTMLElement): void {
 
   const projectsHtml = PROJECTS.map(
     (p) => `
-      <button type="button" class="project-card reveal" data-project-id="${escapeHtml(p.id)}">
+      <article class="project-card reveal">
         <div class="project-media">
           <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.alt)}" loading="lazy" width="1000" height="750" />
         </div>
         <div class="project-meta">
-          <h3 class="project-title">${escapeHtml(p.title)}</h3>
+          <h3 class="project-title">
+            <button type="button" class="project-hit" data-project-id="${escapeHtml(p.id)}">${escapeHtml(p.title)}</button>
+          </h3>
           <span class="project-info">${escapeHtml(p.category)} · ${escapeHtml(p.year)}</span>
         </div>
-      </button>
+      </article>
     `,
   ).join('');
 
@@ -81,6 +83,7 @@ function render(root: HTMLElement): void {
             <div class="contact-email-wrap">
               <a class="contact-email" href="mailto:${escapeHtml(PROFILE.email)}">${escapeHtml(PROFILE.email)}</a>
               <button type="button" class="copy-btn" id="copy-email">Copier</button>
+              <span class="sr-only" id="copy-status" aria-live="polite"></span>
             </div>
             <div class="contact-links">
               <a href="${escapeHtml(PROFILE.github)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
@@ -101,7 +104,7 @@ function render(root: HTMLElement): void {
     <div class="modal-backdrop" id="modal" hidden>
       <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
         <div class="modal-media">
-          <img id="modal-img" src="" alt="" />
+          <img id="modal-img" alt="" />
         </div>
         <div class="modal-body">
           <div class="modal-top">
@@ -123,44 +126,81 @@ function render(root: HTMLElement): void {
 }
 
 function initAmbientPointer(): void {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const fine = window.matchMedia('(pointer: fine)').matches;
-  if (reduced || !fine) return;
-
+  const reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const fineMq = window.matchMedia('(pointer: fine)');
   const dot = document.getElementById('pointer-dot');
+
   let tx = window.innerWidth * 0.5;
   let ty = window.innerHeight * 0.3;
   let dx = tx;
   let dy = ty;
+  let rafId = 0;
 
-  window.addEventListener(
-    'pointermove',
-    (e) => {
-      if (e.pointerType !== 'mouse') return;
-      tx = e.clientX;
-      ty = e.clientY;
-      document.documentElement.style.setProperty('--mx', `${tx}px`);
-      document.documentElement.style.setProperty('--my', `${ty}px`);
-      if (dot) {
-        dot.style.opacity = '1';
-        const interactive = Boolean((e.target as HTMLElement | null)?.closest('a, button'));
-        dot.classList.toggle('is-hover', interactive);
-      }
-    },
-    { passive: true },
-  );
+  const isEnabled = () => !reducedMq.matches && fineMq.matches;
 
-  document.addEventListener('mouseleave', () => {
-    if (dot) dot.style.opacity = '0';
-  });
+  const hideDot = () => {
+    if (!dot) return;
+    dot.style.opacity = '0';
+    dot.classList.remove('is-hover');
+  };
+
+  const stopLoop = () => {
+    if (rafId !== 0) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
 
   const tick = () => {
     dx += (tx - dx) * 0.18;
     dy += (ty - dy) * 0.18;
     if (dot) dot.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
-    window.requestAnimationFrame(tick);
+    if (Math.abs(tx - dx) < 0.1 && Math.abs(ty - dy) < 0.1) {
+      rafId = 0;
+      return;
+    }
+    rafId = window.requestAnimationFrame(tick);
   };
-  window.requestAnimationFrame(tick);
+
+  const onMove = (e: PointerEvent) => {
+    if (!isEnabled() || e.pointerType !== 'mouse') {
+      hideDot();
+      stopLoop();
+      return;
+    }
+    tx = e.clientX;
+    ty = e.clientY;
+    document.documentElement.style.setProperty('--mx', `${tx}px`);
+    document.documentElement.style.setProperty('--my', `${ty}px`);
+    if (dot) {
+      dot.style.opacity = '1';
+      const interactive = Boolean((e.target as HTMLElement | null)?.closest('a, button'));
+      dot.classList.toggle('is-hover', interactive);
+    }
+    if (rafId === 0) rafId = window.requestAnimationFrame(tick);
+  };
+
+  const onModeChange = () => {
+    if (!isEnabled()) {
+      stopLoop();
+      hideDot();
+    }
+  };
+
+  const onResize = () => {
+    tx = Math.min(tx, window.innerWidth);
+    ty = Math.min(ty, window.innerHeight);
+    dx = tx;
+    dy = ty;
+    hideDot();
+    stopLoop();
+  };
+
+  window.addEventListener('pointermove', onMove, { passive: true });
+  window.addEventListener('resize', onResize, { passive: true });
+  document.addEventListener('mouseleave', hideDot);
+  reducedMq.addEventListener('change', onModeChange);
+  fineMq.addEventListener('change', onModeChange);
 }
 
 function initReveals(): void {
@@ -228,6 +268,7 @@ function bootstrap(): void {
     if (modal.hidden) return;
     modal.hidden = true;
     document.body.style.overflow = '';
+    document.getElementById('modal-img')?.removeAttribute('src');
     lastFocused?.focus();
     lastFocused = null;
   };
@@ -259,7 +300,10 @@ function bootstrap(): void {
       }
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
-      if (e.shiftKey && (document.activeElement === first || document.activeElement === sheet)) {
+      if (!sheet.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && (document.activeElement === first || document.activeElement === sheet)) {
         e.preventDefault();
         last.focus();
       } else if (!e.shiftKey && document.activeElement === last) {
@@ -271,17 +315,23 @@ function bootstrap(): void {
 
   // Inline email copy feedback
   const copyBtn = document.getElementById('copy-email');
+  const copyStatus = document.getElementById('copy-status');
   let copyTimer = 0;
   copyBtn?.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(PROFILE.email);
-      copyBtn.textContent = 'Copié';
+    const showResult = (label: string, status: string) => {
+      copyBtn.textContent = label;
+      if (copyStatus) copyStatus.textContent = status;
       window.clearTimeout(copyTimer);
       copyTimer = window.setTimeout(() => {
         copyBtn.textContent = 'Copier';
+        if (copyStatus) copyStatus.textContent = '';
       }, 2000);
+    };
+    try {
+      await navigator.clipboard.writeText(PROFILE.email);
+      showResult('Copié', 'Adresse e-mail copiée');
     } catch {
-      copyBtn.textContent = PROFILE.email;
+      showResult('Échec', 'Impossible de copier automatiquement');
     }
   });
 }
