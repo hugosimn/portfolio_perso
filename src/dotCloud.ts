@@ -275,7 +275,7 @@ export class DotCloudCanvas {
 
     const cx = this.width * 0.5;
     const cy = this.height * 0.5;
-    const baseScale = Math.min(this.width, this.height) * (this.kind === 'terrain' ? 0.34 : 0.33);
+    const baseScale = Math.min(this.width, this.height) * (this.kind === 'terrain' ? 0.31 : 0.29);
     const camZ = 4.1;
 
     const speed = this.hovering ? 1.35 : 1;

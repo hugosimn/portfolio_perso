@@ -589,8 +589,8 @@ button {
 }
 
 .modal-media {
-  aspect-ratio: 16 / 9;
-  max-height: 42svh;
+  width: 100%;
+  height: min(330px, 40svh);
   background: radial-gradient(circle at 50% 50%, #17181b 0%, #0d0e10 75%, #0a0a0b 100%);
   border-bottom: 1px dotted var(--line);
   overflow: hidden;
