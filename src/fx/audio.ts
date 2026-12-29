@@ -1,6 +1,6 @@
-// Zero-asset procedural Web Audio micro-synth (opt-in, muted by default).
+// Zero-asset modular Web Audio hardware synth (opt-in, muted by default).
 
-class MicroSynth {
+class BenchSynth {
   private ctx: AudioContext | null = null;
   private enabled = false;
 
@@ -11,20 +11,20 @@ class MicroSynth {
   toggle(): boolean {
     this.enabled = !this.enabled;
     if (this.enabled) {
-      this.ensureContext();
-      this.playTick(760, 0.045, 0.06);
+      this.ensure();
+      this.playRelay();
     }
     return this.enabled;
   }
 
-  private ensureContext(): AudioContext | null {
+  private ensure(): AudioContext | null {
     if (!this.enabled) return null;
     if (!this.ctx) {
-      const AudioCtor =
+      const Ctor =
         window.AudioContext ??
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtor) return null;
-      this.ctx = new AudioCtor();
+      if (!Ctor) return null;
+      this.ctx = new Ctor();
     }
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume().catch(() => {});
@@ -32,76 +32,79 @@ class MicroSynth {
     return this.ctx;
   }
 
-  playHover(): void {
-    this.playTick(540, 0.025, 0.025, 'triangle');
+  playRelay(): void {
+    this.tone(1120, 0.022, 0.04, 'triangle');
+    this.tone(440, 0.03, 0.03, 'square', 0.014);
   }
 
-  playClick(): void {
-    this.playTick(880, 0.04, 0.045, 'sine');
+  playTick(): void {
+    this.tone(680, 0.018, 0.022, 'triangle');
   }
 
-  playPulse(): void {
-    const ctx = this.ensureContext();
+  playPacket(pitch = 1): void {
+    this.tone(360 + pitch * 210, 0.038, 0.024, 'sine');
+  }
+
+  playFault(): void {
+    this.tone(150, 0.14, 0.055, 'sawtooth');
+    this.tone(112, 0.16, 0.045, 'square', 0.06);
+  }
+
+  playQuery(ok: boolean): void {
+    if (ok) {
+      this.tone(520, 0.04, 0.03, 'sine');
+      this.tone(780, 0.06, 0.028, 'sine', 0.04);
+    } else {
+      this.tone(190, 0.12, 0.045, 'sawtooth');
+    }
+  }
+
+  playSonar(): void {
+    const ctx = this.ensure();
     if (!ctx) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(160, now);
-    osc.frequency.exponentialRampToValueAtTime(42, now + 0.24);
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(64, now + 0.28);
+    gain.gain.setValueAtTime(0.06, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
     osc.connect(gain).connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.28);
+    osc.stop(now + 0.32);
   }
 
-  playBounce(intensity = 0.5): void {
-    const clamped = Math.max(0.15, Math.min(1, intensity));
-    this.playTick(140 + clamped * 220, 0.055, clamped * 0.04, 'triangle');
+  playSecret(): void {
+    const notes = [440, 554.37, 659.25, 880];
+    notes.forEach((f, i) => this.tone(f, 0.11, 0.032, 'triangle', i * 0.055));
   }
 
-  playKonami(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const notes = [330, 440, 554.37, 659.25, 880];
-    notes.forEach((freq, i) => {
-      const now = ctx.currentTime + i * 0.065;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.035, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.18);
-    });
+  playCrtBoot(): void {
+    const notes = [261.63, 329.63, 392.0, 523.25, 659.25];
+    notes.forEach((f, i) => this.tone(f, 0.16, 0.036, 'square', i * 0.06));
   }
 
-  playSwitch(toWebgl: boolean): void {
-    this.playTick(toWebgl ? 620 : 410, 0.08, 0.045, toWebgl ? 'sine' : 'triangle');
-  }
-
-  private playTick(
+  private tone(
     freq: number,
     duration: number,
     volume: number,
-    type: OscillatorType = 'sine',
+    type: OscillatorType,
+    delay = 0,
   ): void {
-    const ctx = this.ensureContext();
+    const ctx = this.ensure();
     if (!ctx) return;
-    const now = ctx.currentTime;
+    const start = ctx.currentTime + delay;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(volume, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(volume, start);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     osc.connect(gain).connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.01);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
   }
 }
 
-export const synth = new MicroSynth();
+export const synth = new BenchSynth();

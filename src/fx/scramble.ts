@@ -1,38 +1,5 @@
 const GLYPHS = '01#%&*+/<>[]{}~ABCDEF';
 
-export const KONAMI_SEQUENCE = [
-  'ArrowUp',
-  'ArrowUp',
-  'ArrowDown',
-  'ArrowDown',
-  'ArrowLeft',
-  'ArrowRight',
-  'ArrowLeft',
-  'ArrowRight',
-  'b',
-  'a',
-] as const;
-
-/** Pure Konami sequence tracker (easy to test in Node). */
-export function createKonamiTracker(onUnlock: () => void): (key: string) => boolean {
-  let index = 0;
-  return (rawKey: string): boolean => {
-    const normalized = rawKey.length === 1 ? rawKey.toLowerCase() : rawKey;
-    const expected = KONAMI_SEQUENCE[index];
-    if (normalized === expected) {
-      index += 1;
-      if (index === KONAMI_SEQUENCE.length) {
-        index = 0;
-        onUnlock();
-        return true;
-      }
-      return false;
-    }
-    index = normalized === KONAMI_SEQUENCE[0] ? 1 : 0;
-    return false;
-  };
-}
-
 /** Deterministic single frame of scrambled text for pure testing & animation. */
 export function computeScrambleFrame(target: string, progress: number, seed: number): string {
   const clamped = Math.max(0, Math.min(1, progress));
@@ -52,7 +19,7 @@ export function computeScrambleFrame(target: string, progress: number, seed: num
 
 const activeTimers = new WeakMap<HTMLElement, number>();
 
-export function scrambleElement(el: HTMLElement, durationMs = 420): void {
+export function scrambleElement(el: HTMLElement, durationMs = 380): void {
   const target = el.dataset.scrambleText ?? el.textContent ?? '';
   if (!target) return;
   el.dataset.scrambleText = target;
