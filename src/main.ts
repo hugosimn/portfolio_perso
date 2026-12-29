@@ -1,5 +1,6 @@
 import './style.css';
 import { PROFILE, PROJECTS, SKILLS, type Project } from './data/content';
+import { DotCloudCanvas } from './dotCloud';
 
 function escapeHtml(value: string): string {
   return value
@@ -27,7 +28,12 @@ function render(root: HTMLElement): void {
     (p) => `
       <article class="project-card reveal">
         <div class="project-media">
-          <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.alt)}" loading="lazy" width="1000" height="750" />
+          <canvas
+            class="cloud-canvas"
+            data-cloud="${escapeHtml(p.cloud)}"
+            aria-hidden="true"
+          ></canvas>
+          <span class="project-index-mark" aria-hidden="true">${escapeHtml(p.index)}</span>
         </div>
         <div class="project-meta">
           <h3 class="project-title">
@@ -46,7 +52,10 @@ function render(root: HTMLElement): void {
     <div class="shell">
       <header class="header">
         <div class="container header-inner">
-          <a href="#top" class="wordmark">${escapeHtml(PROFILE.name)}</a>
+          <a href="#top" class="wordmark">
+            <span class="wordmark-dot" aria-hidden="true"></span>
+            <span>${escapeHtml(PROFILE.name)}</span>
+          </a>
           <nav class="nav" aria-label="Navigation">
             <a href="#competences">Compétences</a>
             <a href="#projets">Projets</a>
@@ -57,9 +66,18 @@ function render(root: HTMLElement): void {
 
       <main id="main">
         <section id="top" class="hero">
-          <div class="container">
-            <h1 class="hero-name">${escapeHtml(PROFILE.name)}</h1>
-            <p class="hero-line">${escapeHtml(PROFILE.line)}</p>
+          <div class="container hero-grid">
+            <div>
+              <h1 class="hero-name">${escapeHtml(PROFILE.name)}</h1>
+              <p class="hero-line">${escapeHtml(PROFILE.line)}</p>
+            </div>
+            <div class="hero-cloud-wrap">
+              <canvas
+                class="cloud-canvas"
+                id="hero-cloud"
+                aria-hidden="true"
+              ></canvas>
+            </div>
           </div>
         </section>
 
@@ -104,7 +122,7 @@ function render(root: HTMLElement): void {
     <div class="modal-backdrop" id="modal" hidden>
       <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
         <div class="modal-media">
-          <img id="modal-img" alt="" />
+          <canvas class="cloud-canvas" id="modal-cloud" aria-hidden="true"></canvas>
         </div>
         <div class="modal-body">
           <div class="modal-top">
@@ -117,7 +135,7 @@ function render(root: HTMLElement): void {
           <p class="modal-summary" id="modal-summary"></p>
           <div class="modal-foot">
             <span class="modal-stack" id="modal-stack"></span>
-            <a id="modal-link" class="modal-link" href="#" target="_blank" rel="noopener noreferrer">Voir le projet ↗</a>
+            <a id="modal-link" class="modal-link" href="#" target="_blank" rel="noopener noreferrer">Voir ↗</a>
           </div>
         </div>
       </div>
@@ -224,17 +242,12 @@ function initReveals(): void {
 }
 
 function fillModal(p: Project): void {
-  const img = document.getElementById('modal-img') as HTMLImageElement | null;
   const kicker = document.getElementById('modal-kicker');
   const title = document.getElementById('modal-title');
   const summary = document.getElementById('modal-summary');
   const stack = document.getElementById('modal-stack');
   const link = document.getElementById('modal-link') as HTMLAnchorElement | null;
 
-  if (img) {
-    img.src = p.image;
-    img.alt = p.alt;
-  }
   if (kicker) kicker.textContent = `${p.index} · ${p.category} · ${p.year}`;
   if (title) title.textContent = p.title;
   if (summary) summary.textContent = p.summary;
@@ -250,8 +263,19 @@ function bootstrap(): void {
   initAmbientPointer();
   initReveals();
 
+  // Mount live procedural 3D dot-cloud sculptures
+  const heroCanvas = document.getElementById('hero-cloud') as HTMLCanvasElement | null;
+  if (heroCanvas) new DotCloudCanvas(heroCanvas, 'torus', true);
+
+  document.querySelectorAll<HTMLCanvasElement>('[data-cloud]').forEach((canvas) => {
+    const kind = canvas.dataset.cloud as Project['cloud'];
+    new DotCloudCanvas(canvas, kind, false);
+  });
+
   const modal = document.getElementById('modal') as HTMLElement;
   const sheet = modal.querySelector('.modal-sheet') as HTMLElement;
+  const modalCanvas = document.getElementById('modal-cloud') as HTMLCanvasElement;
+  let modalCloud: DotCloudCanvas | null = null;
   let lastFocused: HTMLElement | null = null;
 
   const openModal = (id: string) => {
@@ -261,6 +285,11 @@ function bootstrap(): void {
     fillModal(project);
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
+    if (!modalCloud) {
+      modalCloud = new DotCloudCanvas(modalCanvas, project.cloud, false);
+    } else {
+      modalCloud.setKind(project.cloud);
+    }
     sheet.focus();
   };
 
@@ -268,7 +297,8 @@ function bootstrap(): void {
     if (modal.hidden) return;
     modal.hidden = true;
     document.body.style.overflow = '';
-    document.getElementById('modal-img')?.removeAttribute('src');
+    modalCloud?.destroy();
+    modalCloud = null;
     lastFocused?.focus();
     lastFocused = null;
   };
