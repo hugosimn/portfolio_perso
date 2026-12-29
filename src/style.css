@@ -531,6 +531,7 @@ img {
 
 .modal-media {
   aspect-ratio: 16 / 10;
+  max-height: 44svh;
   background: var(--surface);
   overflow: hidden;
 }
