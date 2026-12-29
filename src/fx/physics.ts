@@ -17,6 +17,7 @@ export class ChipPhysicsArena {
   private active = false;
   private rafId = 0;
   private lastTime = 0;
+  private listenersAbort = new AbortController();
 
   constructor(stage: HTMLElement) {
     this.stage = stage;
@@ -63,6 +64,7 @@ export class ChipPhysicsArena {
   }
 
   private bindChips(): void {
+    const signal = this.listenersAbort.signal;
     const chips = Array.from(this.stage.querySelectorAll<HTMLElement>('.skill-chip'));
     chips.forEach((el) => {
       let lastX = 0;
@@ -72,63 +74,78 @@ export class ChipPhysicsArena {
       let offsetX = 0;
       let offsetY = 0;
 
-      el.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 && e.pointerType === 'mouse') return;
-        if (!this.active) this.snapshotToPhysics();
-        const body = this.bodies.find((b) => b.el === el);
-        if (!body) return;
+      el.addEventListener(
+        'pointerdown',
+        (e) => {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          if (!this.active) this.snapshotToPhysics();
+          const body = this.bodies.find((b) => b.el === el);
+          if (!body) return;
 
-        pointerId = e.pointerId;
-        el.setPointerCapture(pointerId);
-        const stageRect = this.stage.getBoundingClientRect();
-        offsetX = e.clientX - stageRect.left - body.x;
-        offsetY = e.clientY - stageRect.top - body.y;
-        lastX = e.clientX;
-        lastY = e.clientY;
-        lastT = performance.now();
-        body.dragging = true;
-        body.vx = 0;
-        body.vy = 0;
-        el.classList.add('is-dragging');
-        synth.playClick();
-      });
+          pointerId = e.pointerId;
+          el.setPointerCapture(pointerId);
+          const stageRect = this.stage.getBoundingClientRect();
+          offsetX = e.clientX - stageRect.left - body.x;
+          offsetY = e.clientY - stageRect.top - body.y;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          lastT = performance.now();
+          body.dragging = true;
+          body.vx = 0;
+          body.vy = 0;
+          el.classList.add('is-dragging');
+          synth.playClick();
+        },
+        { signal },
+      );
 
-      el.addEventListener('pointermove', (e) => {
-        if (pointerId !== e.pointerId) return;
-        const body = this.bodies.find((b) => b.el === el);
-        if (!body || !body.dragging) return;
+      el.addEventListener(
+        'pointermove',
+        (e) => {
+          if (pointerId !== e.pointerId) return;
+          const body = this.bodies.find((b) => b.el === el);
+          if (!body || !body.dragging) return;
 
-        const stageRect = this.stage.getBoundingClientRect();
-        const maxX = Math.max(0, this.stage.clientWidth - body.w);
-        const maxY = Math.max(0, this.stage.clientHeight - body.h);
-        body.x = Math.max(0, Math.min(maxX, e.clientX - stageRect.left - offsetX));
-        body.y = Math.max(0, Math.min(maxY, e.clientY - stageRect.top - offsetY));
+          const stageRect = this.stage.getBoundingClientRect();
+          const pad = 8;
+          const maxX = Math.max(pad, this.stage.clientWidth - body.w - pad);
+          const maxY = Math.max(pad, this.stage.clientHeight - body.h - pad);
+          body.x = Math.max(pad, Math.min(maxX, e.clientX - stageRect.left - offsetX));
+          body.y = Math.max(pad, Math.min(maxY, e.clientY - stageRect.top - offsetY));
 
-        const now = performance.now();
-        const dt = Math.max(0.008, (now - lastT) / 1000);
-        body.vx = (e.clientX - lastX) / dt;
-        body.vy = (e.clientY - lastY) / dt;
-        lastX = e.clientX;
-        lastY = e.clientY;
-        lastT = now;
-        this.applyTransform(body);
-      });
+          const now = performance.now();
+          const dt = Math.max(0.008, (now - lastT) / 1000);
+          body.vx = (e.clientX - lastX) / dt;
+          body.vy = (e.clientY - lastY) / dt;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          lastT = now;
+          this.applyTransform(body);
+        },
+        { signal },
+      );
 
       const release = (e: PointerEvent) => {
         if (pointerId !== e.pointerId) return;
         const body = this.bodies.find((b) => b.el === el);
         if (body) {
           body.dragging = false;
-          body.vx = Math.max(-1100, Math.min(1100, body.vx));
-          body.vy = Math.max(-1100, Math.min(1100, body.vy));
+          // Drop stale throw impulse if the pointer paused before release.
+          if (performance.now() - lastT > 80) {
+            body.vx = 0;
+            body.vy = 0;
+          } else {
+            body.vx = Math.max(-1100, Math.min(1100, body.vx));
+            body.vy = Math.max(-1100, Math.min(1100, body.vy));
+          }
         }
         el.classList.remove('is-dragging');
         if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
         pointerId = null;
       };
 
-      el.addEventListener('pointerup', release);
-      el.addEventListener('pointercancel', release);
+      el.addEventListener('pointerup', release, { signal });
+      el.addEventListener('pointercancel', release, { signal });
     });
   }
 
@@ -217,6 +234,7 @@ export class ChipPhysicsArena {
   }
 
   destroy(): void {
+    this.listenersAbort.abort();
     this.reset();
   }
 }

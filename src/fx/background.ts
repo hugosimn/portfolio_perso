@@ -118,7 +118,7 @@ export class DualBackgroundEngine {
   private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private overdrive = false;
 
-  private mouse = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.4, vx: 0, vy: 0 };
+  private mouse = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.4 };
   private click = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.4, age: 99 };
   private ripples: Ripple[] = [];
 
@@ -158,6 +158,7 @@ export class DualBackgroundEngine {
   setOverdrive(active: boolean): void {
     this.overdrive = active;
     if (active) this.triggerPulse(window.innerWidth * 0.5, window.innerHeight * 0.5);
+    if (this.reducedMotion) this.renderSingleFrame(0);
   }
 
   triggerPulse(x: number, y: number): void {
@@ -174,6 +175,10 @@ export class DualBackgroundEngine {
     window.removeEventListener('pointermove', this.handlePointerMove);
     window.removeEventListener('pointerdown', this.handlePointerDown);
     document.removeEventListener('visibilitychange', this.handleVisibility);
+    this.gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    this.gl = null;
+    this.glProgram = null;
+    this.ctx2d = null;
   }
 
   // A canvas element locks to one context type (2d or webgl), so swap cleanly on mode toggle.
@@ -206,14 +211,27 @@ export class DualBackgroundEngine {
 
     const vert = this.compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
     const frag = this.compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
-    if (!vert || !frag) return false;
+    if (!vert || !frag) {
+      if (vert) gl.deleteShader(vert);
+      if (frag) gl.deleteShader(frag);
+      return false;
+    }
 
     const prog = gl.createProgram();
-    if (!prog) return false;
+    if (!prog) {
+      gl.deleteShader(vert);
+      gl.deleteShader(frag);
+      return false;
+    }
     gl.attachShader(prog, vert);
     gl.attachShader(prog, frag);
     gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      gl.deleteProgram(prog);
+      gl.deleteShader(vert);
+      gl.deleteShader(frag);
+      return false;
+    }
 
     gl.useProgram(prog);
     const buf = gl.createBuffer();
@@ -282,11 +300,10 @@ export class DualBackgroundEngine {
       this.ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
       this.buildDots();
     }
+    if (this.reducedMotion) this.renderSingleFrame(0);
   };
 
   private handlePointerMove = (e: PointerEvent): void => {
-    this.mouse.vx = e.clientX - this.mouse.x;
-    this.mouse.vy = e.clientY - this.mouse.y;
     this.mouse.x = e.clientX;
     this.mouse.y = e.clientY;
   };
@@ -471,9 +488,6 @@ export class DualBackgroundEngine {
       ctx.arc(r.x, r.y, r.age * 520, 0, Math.PI * 2);
       ctx.stroke();
     }
-
-    this.mouse.vx *= 0.9;
-    this.mouse.vy *= 0.9;
   }
 
   private emitTelemetry(): void {

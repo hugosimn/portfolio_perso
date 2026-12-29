@@ -178,7 +178,7 @@ function bootstrap(): void {
   btnSound?.addEventListener('click', toggleSound);
   btnGravity?.addEventListener('click', toggleGravity);
   btnHeroGravity?.addEventListener('click', () => {
-    document.getElementById('stack')?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('stack')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
     arena?.enableGravity();
     syncGravityUI(true);
     synth.playPulse();
@@ -288,8 +288,32 @@ function bootstrap(): void {
       return;
     }
 
-    if (checkKonami(e.key)) return;
+    // Keep keyboard focus trapped inside the open modal and block background shortcuts.
+    if (modalBackdrop && !modalBackdrop.hidden && modalDialog) {
+      if (e.key === 'Tab') {
+        const focusables = Array.from(
+          modalDialog.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+        );
+        if (focusables.length === 0) {
+          e.preventDefault();
+          modalDialog.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === modalDialog)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
+
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (checkKonami(e.key)) return;
 
     if (e.key === '1') applyMode('lab', true);
     else if (e.key === '2') applyMode('webgl', true);

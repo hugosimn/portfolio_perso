@@ -18,7 +18,6 @@ export interface ProjectItem {
   kind: string;
   highlights: string[];
   architecture: string;
-  demoUrl: string;
   repoUrl: string;
   placeholder: boolean;
 }
@@ -74,7 +73,6 @@ export const PROJECTS: ProjectItem[] = [
       'Interface React de supervision temps réel via streaming SSE',
     ],
     architecture: 'Trigger / Webhook → Queue Async → Router LLM → Tool Sandbox → Postgres Trace',
-    demoUrl: '#contact',
     repoUrl: 'https://github.com/your-handle',
     placeholder: true,
   },
@@ -94,7 +92,6 @@ export const PROJECTS: ProjectItem[] = [
       'Binaire autonome léger prêt à tourner en cron ou conteneur minimal',
     ],
     architecture: 'Source Stream → Tokio Parser → Dedup Ring → SQL Batch Upsert',
-    demoUrl: '#contact',
     repoUrl: 'https://github.com/your-handle',
     placeholder: true,
   },
@@ -114,7 +111,6 @@ export const PROJECTS: ProjectItem[] = [
       'Optimisation des rendus pour garder une navigation fluide à 60 fps',
     ],
     architecture: 'React UI ↔ API FastAPI (SSE) ↔ Scheduler Jobs ↔ Postgres Logs',
-    demoUrl: '#contact',
     repoUrl: 'https://github.com/your-handle',
     placeholder: true,
   },
@@ -134,7 +130,6 @@ export const PROJECTS: ProjectItem[] = [
       'Jeux d’évaluation automatisés pour détecter toute régression de prompt',
     ],
     architecture: 'Docs → Chunker → Embeddings → SQL Hybrid Rank → Cited Answer',
-    demoUrl: '#contact',
     repoUrl: 'https://github.com/your-handle',
     placeholder: true,
   },

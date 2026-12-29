@@ -51,6 +51,15 @@ const ICON_EXTERNAL = `
   <polyline points="8 7 17 7 17 16"></polyline>
 </svg>`;
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function getSoundIcon(enabled: boolean): string {
   return enabled ? ICON_SOUND_ON : ICON_SOUND_OFF;
 }
@@ -61,12 +70,12 @@ export function renderApp(root: HTMLElement): void {
       <button
         type="button"
         class="skill-chip ${s.category === 'core' ? 'is-core' : ''}"
-        data-skill-id="${s.id}"
-        data-skill-detail="${s.detail}"
-        data-skill-label="${s.label}"
+        data-skill-id="${escapeHtml(s.id)}"
+        data-skill-detail="${escapeHtml(s.detail)}"
+        data-skill-label="${escapeHtml(s.label)}"
         data-cursor="DRAG"
       >
-        ${s.label}
+        ${escapeHtml(s.label)}
       </button>
     `,
   ).join('');
@@ -76,19 +85,19 @@ export function renderApp(root: HTMLElement): void {
       <button
         type="button"
         class="project-card"
-        data-project-id="${p.id}"
+        data-project-id="${escapeHtml(p.id)}"
         data-cursor="OPEN"
       >
         <div class="card-top">
-          <span class="card-index">[${p.index}] · ${p.year}</span>
-          <span class="card-badge">${p.placeholder ? 'Template éditable' : p.kind}</span>
+          <span class="card-index">[${escapeHtml(p.index)}] · ${escapeHtml(p.year)}</span>
+          <span class="card-badge">${p.placeholder ? 'Template éditable' : escapeHtml(p.kind)}</span>
         </div>
-        <h3 class="card-title" data-scramble>${p.title}</h3>
-        <p class="card-subtitle">${p.subtitle}</p>
-        <p class="card-summary">${p.summary}</p>
+        <h3 class="card-title" data-scramble>${escapeHtml(p.title)}</h3>
+        <p class="card-subtitle">${escapeHtml(p.subtitle)}</p>
+        <p class="card-summary">${escapeHtml(p.summary)}</p>
         <div class="card-footer">
           <div class="stack-tags">
-            ${p.stack.map((t) => `<span class="stack-tag">${t}</span>`).join('')}
+            ${p.stack.map((t) => `<span class="stack-tag">${escapeHtml(t)}</span>`).join('')}
           </div>
           <span class="card-arrow">Inspecter ${ICON_ARROW}</span>
         </div>
@@ -99,9 +108,9 @@ export function renderApp(root: HTMLElement): void {
   const principlesHtml = PRINCIPLES.map(
     (item) => `
       <article class="principle-card">
-        <p class="principle-code">// ${item.code}</p>
-        <h3>${item.title}</h3>
-        <p>${item.desc}</p>
+        <p class="principle-code">// ${escapeHtml(item.code)}</p>
+        <h3>${escapeHtml(item.title)}</h3>
+        <p>${escapeHtml(item.desc)}</p>
       </article>
     `,
   ).join('');
@@ -140,7 +149,7 @@ export function renderApp(root: HTMLElement): void {
               id="btn-xray"
               class="icon-btn"
               aria-pressed="false"
-              aria-label="Activer le mode X-Ray blueprint"
+              aria-label="Mode X-Ray blueprint"
               title="X-Ray (touche X)"
               data-cursor="X-RAY"
             >
@@ -153,7 +162,7 @@ export function renderApp(root: HTMLElement): void {
               id="btn-sound"
               class="icon-btn"
               aria-pressed="false"
-              aria-label="Activer les effets sonores synthétisés"
+              aria-label="Effets sonores synthétisés"
               title="Audio opt-in (touche M)"
               data-cursor="SFX"
             >
@@ -171,7 +180,7 @@ export function renderApp(root: HTMLElement): void {
               <span class="pulse" aria-hidden="true"></span>
               <span data-scramble>${PROFILE.availability}</span>
             </p>
-            <h1 class="hero-title" id="hero-title" data-scramble>
+            <h1 class="hero-title" id="hero-title">
               Systèmes IA<span class="accent-mark">.</span><br />
               Perf &amp; Automation<span class="accent-mark">_</span>
             </h1>
@@ -408,7 +417,13 @@ export function fillProjectModal(project: ProjectItem): void {
   if (summary) summary.textContent = project.summary;
   if (arch) arch.textContent = project.architecture;
   if (highlights) {
-    highlights.innerHTML = project.highlights.map((h) => `<li>${h}</li>`).join('');
+    highlights.replaceChildren(
+      ...project.highlights.map((text) => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        return li;
+      }),
+    );
   }
   if (repo) repo.href = project.repoUrl;
 }
