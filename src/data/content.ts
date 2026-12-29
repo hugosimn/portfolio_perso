@@ -1,3 +1,5 @@
+export type CloudKind = 'torus' | 'sphere' | 'rings' | 'terrain' | 'lattice';
+
 export interface Skill {
   index: string;
   name: string;
@@ -10,8 +12,7 @@ export interface Project {
   title: string;
   category: string;
   year: string;
-  image: string;
-  alt: string;
+  cloud: Exclude<CloudKind, 'torus'>;
   summary: string;
   stack: string[];
   url: string;
@@ -41,8 +42,7 @@ export const PROJECTS: Project[] = [
     title: 'Orchestrateur IA',
     category: 'IA · Python',
     year: '2026',
-    image: '/assets/plate-agent.jpg',
-    alt: 'Module de routage noir mat et connecteur cuivre',
+    cloud: 'sphere',
     summary:
       'Routage multi-agents avec budgets de coût, reprise sur erreur et traçabilité complète dans PostgreSQL.',
     stack: ['Python', 'FastAPI', 'PostgreSQL'],
@@ -54,8 +54,7 @@ export const PROJECTS: Project[] = [
     title: 'Pipeline Rust',
     category: 'Rust · SQL',
     year: '2026',
-    image: '/assets/plate-rust.jpg',
-    alt: 'Ailettes en acier usiné noir et entretoises cuivre',
+    cloud: 'rings',
     summary:
       'Ingestion haute cadence, déduplication et insertion transactionnelle par lots avec une empreinte mémoire réduite.',
     stack: ['Rust', 'Tokio', 'SQL'],
@@ -67,8 +66,7 @@ export const PROJECTS: Project[] = [
     title: 'Recherche Hybride',
     category: 'IA · PostgreSQL',
     year: '2025',
-    image: '/assets/plate-sql.jpg',
-    alt: 'Plaques de verre fumé alignées dans un châssis aluminium',
+    cloud: 'terrain',
     summary:
       'Moteur plein texte et vectoriel unifié dans PostgreSQL avec fusion de rangs et citations vérifiables.',
     stack: ['PostgreSQL', 'pgvector', 'Python'],
@@ -80,8 +78,7 @@ export const PROJECTS: Project[] = [
     title: 'Cockpit React',
     category: 'React · TypeScript',
     year: '2025',
-    image: '/assets/hero-plate.jpg',
-    alt: 'Instrument aluminium anodisé noir et pistes cuivre',
+    cloud: 'lattice',
     summary:
       'Interface de supervision temps réel conçue pour la vitesse de lecture et la navigation au clavier.',
     stack: ['React', 'TypeScript', 'SSE'],
