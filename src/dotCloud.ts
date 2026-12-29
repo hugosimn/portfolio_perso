@@ -133,12 +133,14 @@ export class DotCloudCanvas {
   private reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
   private io: IntersectionObserver | null = null;
   private isHero: boolean;
+  private host: Element;
 
   constructor(canvas: HTMLCanvasElement, kind: CloudKind, isHero = false) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.kind = kind;
     this.isHero = isHero;
+    this.host = canvas.closest('.project-card') ?? canvas;
     this.points = buildCloudPoints(kind);
 
     this.resize();
@@ -148,11 +150,11 @@ export class DotCloudCanvas {
 
     if (isHero) {
       window.addEventListener('pointermove', this.onGlobalPointer, { passive: true });
+      document.addEventListener('mouseleave', this.onLeave);
     } else {
-      const host = canvas.closest('.project-card') ?? canvas;
-      host.addEventListener('pointermove', this.onLocalPointer as EventListener, { passive: true });
-      host.addEventListener('pointerenter', this.onEnter as EventListener, { passive: true });
-      host.addEventListener('pointerleave', this.onLeave as EventListener, { passive: true });
+      this.host.addEventListener('pointermove', this.onLocalPointer as EventListener, { passive: true });
+      this.host.addEventListener('pointerenter', this.onEnter as EventListener, { passive: true });
+      this.host.addEventListener('pointerleave', this.onLeave as EventListener, { passive: true });
     }
 
     if ('IntersectionObserver' in window) {
@@ -167,14 +169,17 @@ export class DotCloudCanvas {
       this.io.observe(canvas);
     }
 
-    this.renderFrame(0);
     this.syncLoop();
+  }
+
+  private currentTime(): number {
+    return this.reducedMq.matches ? 0 : (performance.now() - this.startT) / 1000;
   }
 
   setKind(kind: CloudKind): void {
     this.kind = kind;
     this.points = buildCloudPoints(kind);
-    this.renderFrame((performance.now() - this.startT) / 1000);
+    this.renderFrame(this.currentTime());
   }
 
   destroy(): void {
@@ -184,11 +189,11 @@ export class DotCloudCanvas {
     this.reducedMq.removeEventListener('change', this.onMotionChange);
     if (this.isHero) {
       window.removeEventListener('pointermove', this.onGlobalPointer);
+      document.removeEventListener('mouseleave', this.onLeave);
     } else {
-      const host = this.canvas.closest('.project-card') ?? this.canvas;
-      host.removeEventListener('pointermove', this.onLocalPointer as EventListener);
-      host.removeEventListener('pointerenter', this.onEnter as EventListener);
-      host.removeEventListener('pointerleave', this.onLeave as EventListener);
+      this.host.removeEventListener('pointermove', this.onLocalPointer as EventListener);
+      this.host.removeEventListener('pointerenter', this.onEnter as EventListener);
+      this.host.removeEventListener('pointerleave', this.onLeave as EventListener);
     }
     this.io?.disconnect();
   }
@@ -201,7 +206,7 @@ export class DotCloudCanvas {
     this.canvas.width = Math.floor(this.width * dpr);
     this.canvas.height = Math.floor(this.height * dpr);
     this.ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.renderFrame((performance.now() - this.startT) / 1000);
+    this.renderFrame(this.currentTime());
   };
 
   private onGlobalPointer = (e: PointerEvent): void => {
@@ -259,9 +264,14 @@ export class DotCloudCanvas {
 
     ctx.clearRect(0, 0, this.width, this.height);
 
-    // Smooth pointer inertia
-    this.smoothX += (this.pointerX - this.smoothX) * 0.06;
-    this.smoothY += (this.pointerY - this.smoothY) * 0.06;
+    // Smooth pointer inertia (frozen under reduced motion)
+    if (this.reducedMq.matches) {
+      this.smoothX = 0;
+      this.smoothY = 0;
+    } else {
+      this.smoothX += (this.pointerX - this.smoothX) * 0.06;
+      this.smoothY += (this.pointerY - this.smoothY) * 0.06;
+    }
 
     const cx = this.width * 0.5;
     const cy = this.height * 0.5;
