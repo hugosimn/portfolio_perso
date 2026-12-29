@@ -312,7 +312,7 @@ html[data-overdrive='true'] .noise-vignette {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  min-height: 36px;
+  min-height: 44px;
 }
 
 .brand-dot {
@@ -465,11 +465,7 @@ main section[id] {
 }
 
 @media (min-width: 920px) {
-  main section[id] {
-  scroll-margin-top: calc(var(--hud-h) + 20px);
-}
-
-.hero {
+  .hero {
     grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.75fr);
     align-items: end;
     gap: 48px;
@@ -1122,8 +1118,8 @@ html[data-theme='webgl'] .hero-title {
 }
 
 .modal-close {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   display: inline-flex;

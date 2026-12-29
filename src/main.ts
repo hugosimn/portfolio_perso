@@ -46,6 +46,7 @@ function bootstrap(): void {
   renderApp(root);
 
   const html = document.documentElement;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let currentMode: VisualMode = getInitialMode();
   let overdrive = false;
   let lastFocused: HTMLElement | null = null;
@@ -208,7 +209,6 @@ function bootstrap(): void {
   });
 
   // Project cards: 3D tilt, spotlight coordinates & modal trigger
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelectorAll<HTMLButtonElement>('.project-card').forEach((card) => {
     card.addEventListener('pointermove', (e) => {
       const rect = card.getBoundingClientRect();

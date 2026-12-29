@@ -125,7 +125,7 @@ export function renderApp(root: HTMLElement): void {
         <div class="hud-inner">
           <a href="#top" class="brand" data-cursor="HOME">
             <span class="brand-dot" aria-hidden="true"></span>
-            <span data-scramble>${PROFILE.handle}</span>
+            <span data-scramble>${escapeHtml(PROFILE.handle)}</span>
           </a>
 
           <div class="mode-switch" role="group" aria-label="Comparer les deux directions visuelles">
@@ -178,13 +178,13 @@ export function renderApp(root: HTMLElement): void {
           <div>
             <p class="hero-kicker">
               <span class="pulse" aria-hidden="true"></span>
-              <span data-scramble>${PROFILE.availability}</span>
+              <span data-scramble>${escapeHtml(PROFILE.availability)}</span>
             </p>
             <h1 class="hero-title" id="hero-title">
               Systèmes IA<span class="accent-mark">.</span><br />
               Perf &amp; Automation<span class="accent-mark">_</span>
             </h1>
-            <p class="hero-lead">${PROFILE.tagline} ${PROFILE.bio}</p>
+            <p class="hero-lead">${escapeHtml(PROFILE.tagline)} ${escapeHtml(PROFILE.bio)}</p>
             <div class="hero-cta-row">
               <a href="#projects" class="btn btn-primary" data-cursor="VIEW">
                 Voir les projets ${ICON_ARROW}
@@ -223,7 +223,7 @@ export function renderApp(root: HTMLElement): void {
               </div>
               <div class="kv-row">
                 <dt>Localisation</dt>
-                <dd>${PROFILE.location}</dd>
+                <dd>${escapeHtml(PROFILE.location)}</dd>
               </div>
               <div class="kv-row">
                 <dt>Runtime</dt>
@@ -323,11 +323,11 @@ export function renderApp(root: HTMLElement): void {
               </p>
             </div>
             <div class="contact-actions">
-              <a href="mailto:${PROFILE.email}" class="btn btn-primary" data-cursor="MAIL">
+              <a href="mailto:${escapeHtml(PROFILE.email)}" class="btn btn-primary" data-cursor="MAIL">
                 Envoyer un mail ${ICON_EXTERNAL}
               </a>
               <a
-                href="${PROFILE.githubUrl}"
+                href="${escapeHtml(PROFILE.githubUrl)}"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn btn-ghost"
@@ -336,7 +336,7 @@ export function renderApp(root: HTMLElement): void {
                 GitHub ${ICON_EXTERNAL}
               </a>
               <a
-                href="${PROFILE.linkedinUrl}"
+                href="${escapeHtml(PROFILE.linkedinUrl)}"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn btn-ghost"
@@ -351,7 +351,7 @@ export function renderApp(root: HTMLElement): void {
 
       <footer class="footer">
         <div class="footer-inner">
-          <span>${PROFILE.handle} · Vite + Vanilla TS + GLSL</span>
+          <span>${escapeHtml(PROFILE.handle)} · Vite + Vanilla TS + GLSL</span>
           <span>Indice secret : ↑ ↑ ↓ ↓ ← → ← → B A</span>
         </div>
       </footer>
