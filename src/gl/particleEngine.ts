@@ -384,7 +384,18 @@ export class ParticleMonolithEngine {
     const reduced = this.reducedMq.matches;
     const parallaxX = reduced ? 0 : this.smoothMouse.x * 0.28 * this.mouseActive;
     const parallaxY = reduced ? 0 : -this.smoothMouse.y * 0.22 * this.mouseActive;
-    const tiltBase = this.currentId === 'terrain' ? 0.56 : this.currentId === 'horizon' ? 0.32 : 0.18;
+    const tiltBase =
+      this.currentId === 'project-alerting'
+        ? 0.48
+        : this.currentId === 'skill-sql'
+          ? 0.36
+          : this.currentId === 'horizon'
+            ? 0.32
+            : this.currentId === 'project-mailgo'
+              ? 0.14
+              : this.currentId === 'project-moon'
+                ? 0.12
+                : 0.18;
     const rotX = this.rot.x + parallaxX;
     const rotY = tiltBase + (reduced ? 0 : this.rot.y * 0.55 + parallaxY);
 

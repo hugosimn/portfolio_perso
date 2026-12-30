@@ -3,7 +3,7 @@ import test from 'node:test';
 import { PROFILE, PROJECTS, SKILLS } from '../src/data/content.ts';
 import { buildManifold, buildParticleSeeds, MANIFOLD_IDS } from '../src/gl/geometries.ts';
 
-test('All 6 3D manifolds generate exact, finite, non-degenerate Float32Arrays', () => {
+test('All 3D manifolds generate exact, finite, non-degenerate Float32Arrays', () => {
   const count = 1200;
   for (const id of MANIFOLD_IDS) {
     const buf = buildManifold(id, count);
@@ -16,6 +16,17 @@ test('All 6 3D manifolds generate exact, finite, non-degenerate Float32Arrays', 
       if (buf[i] > maxX) maxX = buf[i];
     }
     assert.ok(maxX - minX > 1.0, `Manifold ${id} collapsed in X`);
+  }
+});
+
+test('Every skill and project uses a unique bespoke manifold', () => {
+  const assigned = [...SKILLS.map((s) => s.manifold), ...PROJECTS.map((p) => p.manifold)];
+  const unique = new Set(assigned);
+  assert.equal(unique.size, assigned.length, 'Skills and projects must not share manifolds');
+  assert.equal(unique.has('knot'), false, 'Hero knot manifold should stay dedicated to hero');
+  assert.equal(unique.has('horizon'), false, 'Horizon manifold should stay dedicated to contact');
+  for (const id of assigned) {
+    assert.equal(MANIFOLD_IDS.includes(id), true, `Unregistered manifold: ${id}`);
   }
 });
 
