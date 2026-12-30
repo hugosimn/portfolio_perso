@@ -53,9 +53,9 @@ function render(root: HTMLElement): void {
     <div class="shell">
       <header class="header">
         <div class="container header-inner">
-          <nav class="nav" aria-label="Navigation">
-            <a href="#competences" data-magnetic>Compétences</a>
-            <a href="#projets" data-magnetic>Projets</a>
+          <nav class="nav" aria-label="Primary navigation">
+            <a href="#skills" data-magnetic>Skills</a>
+            <a href="#projects" data-magnetic>Projects</a>
             <a href="#contact" data-magnetic>Contact</a>
           </nav>
         </div>
@@ -71,19 +71,19 @@ function render(root: HTMLElement): void {
           </div>
         </section>
 
-        <section id="competences" class="section" data-stage="skills">
+        <section id="skills" class="section" data-stage="skills">
           <div class="container">
             <div class="section-col">
-              <h2 class="section-label">Compétences</h2>
+              <h2 class="section-label">Skills</h2>
               <div class="skills-list">${skillsHtml}</div>
             </div>
           </div>
         </section>
 
-        <section id="projets" class="section" data-stage="projects">
+        <section id="projects" class="section" data-stage="projects">
           <div class="container">
             <div class="section-col">
-              <h2 class="section-label">Projets</h2>
+              <h2 class="section-label">Projects</h2>
               <div class="projects-list">${projectsHtml}</div>
             </div>
           </div>
@@ -94,7 +94,7 @@ function render(root: HTMLElement): void {
             <h2 class="section-label">Contact</h2>
             <div class="contact-email-wrap">
               <a class="contact-email" href="mailto:${escapeHtml(PROFILE.email)}">${escapeHtml(PROFILE.email)}</a>
-              <button type="button" class="copy-btn" id="copy-email" data-magnetic>Copier</button>
+              <button type="button" class="copy-btn" id="copy-email" data-magnetic>Copy</button>
               <span class="sr-only" id="copy-status" aria-live="polite"></span>
             </div>
             <div class="contact-links">
@@ -114,19 +114,19 @@ function render(root: HTMLElement): void {
     </div>
 
     <div class="modal-backdrop" id="modal" hidden>
-      <span class="modal-orbit-hint" aria-hidden="true">Glisser pour orienter · Esc pour fermer</span>
+      <span class="modal-orbit-hint" aria-hidden="true">Drag to orbit · Esc to close</span>
       <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
         <div class="modal-top">
           <div>
             <p class="modal-kicker" id="modal-kicker"></p>
             <h2 class="modal-title" id="modal-title"></h2>
           </div>
-          <button type="button" class="modal-close" id="modal-close" aria-label="Fermer">${ICON_CLOSE}</button>
+          <button type="button" class="modal-close" id="modal-close" aria-label="Close">${ICON_CLOSE}</button>
         </div>
         <p class="modal-summary" id="modal-summary"></p>
         <div class="modal-foot">
           <span class="modal-stack" id="modal-stack"></span>
-          <a id="modal-link" class="modal-link" href="#" target="_blank" rel="noopener noreferrer">Voir ↗</a>
+          <a id="modal-link" class="modal-link" href="#" target="_blank" rel="noopener noreferrer">View ↗</a>
         </div>
       </div>
     </div>
@@ -183,7 +183,7 @@ function bootstrap(): void {
 
   const engine = new ParticleMonolithEngine(canvas, (stats) => {
     if (telemetryEl) {
-      telemetryEl.textContent = `${stats.count.toLocaleString('fr-FR')} pts · ${stats.renderer} · ${stats.fps} fps`;
+      telemetryEl.textContent = `${stats.count.toLocaleString('en-US')} pts · ${stats.renderer} · ${stats.fps} fps`;
     }
   });
   const shellEl = document.querySelector<HTMLElement>('.shell');
@@ -421,15 +421,15 @@ function bootstrap(): void {
       if (copyStatus) copyStatus.textContent = status;
       window.clearTimeout(copyTimer);
       copyTimer = window.setTimeout(() => {
-        copyBtn.textContent = 'Copier';
+        copyBtn.textContent = 'Copy';
         if (copyStatus) copyStatus.textContent = '';
       }, 2000);
     };
     try {
       await navigator.clipboard.writeText(PROFILE.email);
-      showResult('Copié', 'Adresse e-mail copiée');
+      showResult('Copied', 'Email address copied');
     } catch {
-      showResult('Échec', 'Impossible de copier automatiquement');
+      showResult('Failed', 'Unable to copy automatically');
     }
   });
 }

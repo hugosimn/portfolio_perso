@@ -31,7 +31,7 @@ test('Particle seeds stay within normalized ranges', () => {
 
 test('Content covers all 6 requested skills and unique project IDs', () => {
   const names = new Set(SKILLS.map((s) => s.name));
-  for (const req of ['IA', 'Automation', 'Python', 'React', 'SQL', 'Rust']) {
+  for (const req of ['AI', 'Automation', 'Python', 'React', 'SQL', 'Rust']) {
     assert.equal(names.has(req), true, `Missing skill: ${req}`);
   }
   const ids = new Set(PROJECTS.map((p) => p.id));
