@@ -127,6 +127,7 @@ function render(root: HTMLElement): void {
         <div class="modal-foot">
           <span class="modal-stack" id="modal-stack"></span>
           <a id="modal-link" class="modal-link" href="#" target="_blank" rel="noopener noreferrer">View ↗</a>
+          <span id="modal-private" class="modal-private" hidden>In-house · Private</span>
         </div>
       </div>
     </div>
@@ -159,12 +160,22 @@ function fillModal(p: Project): void {
   const summary = document.getElementById('modal-summary');
   const stack = document.getElementById('modal-stack');
   const link = document.getElementById('modal-link') as HTMLAnchorElement | null;
+  const priv = document.getElementById('modal-private');
 
   if (kicker) kicker.textContent = `${p.index} · ${p.category} · ${p.year}`;
   if (title) title.textContent = p.title;
   if (summary) summary.textContent = p.summary;
   if (stack) stack.textContent = p.stack.join(' · ');
-  if (link) link.href = p.url;
+  if (link) {
+    if (p.url) {
+      link.href = p.url;
+      link.hidden = false;
+    } else {
+      link.removeAttribute('href');
+      link.hidden = true;
+    }
+  }
+  if (priv) priv.hidden = Boolean(p.url);
 }
 
 function bootstrap(): void {
@@ -214,7 +225,7 @@ function bootstrap(): void {
   const stageDefaultManifold: Record<StageName, ManifoldId> = {
     hero: 'knot',
     skills: 'sphere',
-    projects: 'sphere',
+    projects: 'rings',
     contact: 'horizon',
   };
 
