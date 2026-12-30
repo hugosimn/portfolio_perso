@@ -22,9 +22,9 @@ export interface Project {
 export const PROFILE = {
   name: 'Hugo',
   line: 'IA, Automation, Python, React, SQL & Rust.',
-  email: 'contact@example.com', // À remplacer
-  github: 'https://github.com/your-handle', // À remplacer
-  linkedin: 'https://linkedin.com/in/your-handle', // À remplacer
+  email: 'hl.smn6@gmail.com',
+  github: 'https://github.com/hugosimn?tab=repositories',
+  linkedin: 'https://www.linkedin.com/in/hugo-simon-b5b390185/',
 } as const;
 
 export const SKILLS: Skill[] = [
@@ -47,7 +47,7 @@ export const PROJECTS: Project[] = [
     summary:
       'Routage multi-agents avec budgets de coût, reprise sur erreur et traçabilité complète dans PostgreSQL.',
     stack: ['Python', 'FastAPI', 'PostgreSQL'],
-    url: 'https://github.com/your-handle',
+    url: 'https://github.com/hugosimn?tab=repositories',
   },
   {
     id: 'moteur-rust',
@@ -59,7 +59,7 @@ export const PROJECTS: Project[] = [
     summary:
       'Ingestion haute cadence, déduplication et insertion transactionnelle par lots avec une empreinte mémoire réduite.',
     stack: ['Rust', 'Tokio', 'SQL'],
-    url: 'https://github.com/your-handle',
+    url: 'https://github.com/hugosimn?tab=repositories',
   },
   {
     id: 'recherche-hybride',
@@ -71,7 +71,7 @@ export const PROJECTS: Project[] = [
     summary:
       'Moteur plein texte et vectoriel unifié dans PostgreSQL avec fusion de rangs et citations vérifiables.',
     stack: ['PostgreSQL', 'pgvector', 'Python'],
-    url: 'https://github.com/your-handle',
+    url: 'https://github.com/hugosimn?tab=repositories',
   },
   {
     id: 'interface-temps-reel',
@@ -83,6 +83,6 @@ export const PROJECTS: Project[] = [
     summary:
       'Interface de supervision temps réel conçue pour la vitesse de lecture et la navigation au clavier.',
     stack: ['React', 'TypeScript', 'SSE'],
-    url: 'https://github.com/your-handle',
+    url: 'https://github.com/hugosimn?tab=repositories',
   },
 ];
