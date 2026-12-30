@@ -36,7 +36,7 @@ test('Content covers all 6 requested skills and unique project IDs', () => {
   }
   const ids = new Set(PROJECTS.map((p) => p.id));
   assert.equal(ids.size, PROJECTS.length);
-  for (const expected of ['mailgo', 'sap-order-erp', 'internal-process-hub', 'proactive-alerting']) {
+  for (const expected of ['mailgo', 'sap-order-erp', 'internal-process-hub', 'proactive-alerting', 'moon']) {
     assert.equal(ids.has(expected), true, `Missing project: ${expected}`);
   }
   assert.ok(PROFILE.email.includes('@'));

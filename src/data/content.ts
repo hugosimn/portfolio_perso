@@ -82,4 +82,16 @@ export const PROJECTS: Project[] = [
       'Automated daily alerting system querying SQL operational data so employees stay proactive and receive their prioritized tasks every morning.',
     stack: ['Python', 'SQL', 'Automation'],
   },
+  {
+    id: 'moon',
+    index: '05',
+    title: 'Moon',
+    category: 'React Native · Mobile',
+    year: '2026',
+    manifold: 'sphere',
+    summary:
+      'Offline-first, zero-network cycle and wellness tracking app for iOS and Android featuring daily symptom correlations, pregnancy and pill modes, medical PDF reports, and AES-256-GCM encrypted .moon backups.',
+    stack: ['React Native', 'Expo', 'TypeScript', 'AES-256-GCM'],
+    url: 'https://github.com/hugosimn/moon_app',
+  },
 ];
