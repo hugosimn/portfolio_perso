@@ -1,6 +1,7 @@
 import './style.css';
-import { PROFILE, PROJECTS, SKILLS, type Project } from './data/content';
-import { DotCloudCanvas } from './dotCloud';
+import { PROFILE, PROJECTS, SKILLS, type ManifoldId, type Project } from './data/content';
+import { ParticleMonolithEngine } from './gl/particleEngine';
+import { initMagneticPointer } from './ui/magnetic';
 
 function escapeHtml(value: string): string {
   return value
@@ -16,96 +17,93 @@ const ICON_CLOSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 function render(root: HTMLElement): void {
   const skillsHtml = SKILLS.map(
     (s) => `
-      <div class="skill-row reveal">
+      <button
+        type="button"
+        class="skill-row reveal"
+        data-skill-manifold="${escapeHtml(s.manifold)}"
+      >
         <span class="skill-idx">${escapeHtml(s.index)}</span>
         <span class="skill-name">${escapeHtml(s.name)}</span>
         <span class="skill-scope">${escapeHtml(s.scope)}</span>
-      </div>
+      </button>
     `,
   ).join('');
 
   const projectsHtml = PROJECTS.map(
     (p) => `
-      <article class="project-card reveal">
-        <div class="project-media">
-          <canvas
-            class="cloud-canvas"
-            data-cloud="${escapeHtml(p.cloud)}"
-            aria-hidden="true"
-          ></canvas>
-          <span class="project-index-mark" aria-hidden="true">${escapeHtml(p.index)}</span>
-        </div>
-        <div class="project-meta">
-          <h3 class="project-title">
-            <button type="button" class="project-hit" data-project-id="${escapeHtml(p.id)}">${escapeHtml(p.title)}</button>
-          </h3>
-          <span class="project-info">${escapeHtml(p.category)} · ${escapeHtml(p.year)}</span>
-        </div>
+      <article class="project-item reveal" data-project-manifold="${escapeHtml(p.manifold)}">
+        <button type="button" class="project-trigger" data-project-id="${escapeHtml(p.id)}">
+          <span class="project-idx">${escapeHtml(p.index)}</span>
+          <span class="project-head">
+            <span class="project-title">${escapeHtml(p.title)}</span>
+            <span class="project-meta">${escapeHtml(p.category)} · ${escapeHtml(p.year)}</span>
+          </span>
+          <span class="project-arrow" aria-hidden="true">↗</span>
+        </button>
       </article>
     `,
   ).join('');
 
   root.innerHTML = `
-    <div class="ambient-light" aria-hidden="true"></div>
+    <canvas id="monolith-canvas" aria-hidden="true"></canvas>
+    <div class="stage-vignette" aria-hidden="true"></div>
+    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
     <div class="pointer-dot" id="pointer-dot" aria-hidden="true"></div>
 
     <div class="shell">
       <header class="header">
         <div class="container header-inner">
-          <a href="#top" class="wordmark">
+          <a href="#top" class="wordmark" data-magnetic>
             <span class="wordmark-dot" aria-hidden="true"></span>
             <span>${escapeHtml(PROFILE.name)}</span>
           </a>
           <nav class="nav" aria-label="Navigation">
-            <a href="#competences">Compétences</a>
-            <a href="#projets">Projets</a>
-            <a href="#contact">Contact</a>
+            <a href="#competences" data-magnetic>Compétences</a>
+            <a href="#projets" data-magnetic>Projets</a>
+            <a href="#contact" data-magnetic>Contact</a>
           </nav>
         </div>
       </header>
 
       <main id="main">
-        <section id="top" class="hero">
-          <div class="container hero-grid">
-            <div>
+        <section id="top" class="hero" data-stage="hero">
+          <div class="container">
+            <div class="hero-copy">
               <h1 class="hero-name">${escapeHtml(PROFILE.name)}</h1>
               <p class="hero-line">${escapeHtml(PROFILE.line)}</p>
             </div>
-            <div class="hero-cloud-wrap">
-              <canvas
-                class="cloud-canvas"
-                id="hero-cloud"
-                aria-hidden="true"
-              ></canvas>
+          </div>
+        </section>
+
+        <section id="competences" class="section" data-stage="skills">
+          <div class="container">
+            <div class="section-col">
+              <h2 class="section-label">Compétences</h2>
+              <div class="skills-list">${skillsHtml}</div>
             </div>
           </div>
         </section>
 
-        <section id="competences" class="section">
+        <section id="projets" class="section" data-stage="projects">
           <div class="container">
-            <h2 class="section-label">Compétences</h2>
-            <div class="skills-list">${skillsHtml}</div>
+            <div class="section-col">
+              <h2 class="section-label">Projets</h2>
+              <div class="projects-list">${projectsHtml}</div>
+            </div>
           </div>
         </section>
 
-        <section id="projets" class="section">
-          <div class="container">
-            <h2 class="section-label">Projets</h2>
-            <div class="projects-grid">${projectsHtml}</div>
-          </div>
-        </section>
-
-        <section id="contact" class="section contact">
+        <section id="contact" class="section contact" data-stage="contact">
           <div class="container">
             <h2 class="section-label">Contact</h2>
             <div class="contact-email-wrap">
               <a class="contact-email" href="mailto:${escapeHtml(PROFILE.email)}">${escapeHtml(PROFILE.email)}</a>
-              <button type="button" class="copy-btn" id="copy-email">Copier</button>
+              <button type="button" class="copy-btn" id="copy-email" data-magnetic>Copier</button>
               <span class="sr-only" id="copy-status" aria-live="polite"></span>
             </div>
             <div class="contact-links">
-              <a href="${escapeHtml(PROFILE.github)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-              <a href="${escapeHtml(PROFILE.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+              <a href="${escapeHtml(PROFILE.github)}" target="_blank" rel="noopener noreferrer" data-magnetic>GitHub ↗</a>
+              <a href="${escapeHtml(PROFILE.linkedin)}" target="_blank" rel="noopener noreferrer" data-magnetic>LinkedIn ↗</a>
             </div>
           </div>
         </section>
@@ -113,112 +111,30 @@ function render(root: HTMLElement): void {
 
       <footer class="footer">
         <div class="container footer-inner">
-          <span>${escapeHtml(PROFILE.name)}</span>
-          <span>${new Date().getFullYear()}</span>
+          <span>${escapeHtml(PROFILE.name)} · ${new Date().getFullYear()}</span>
+          <span id="engine-telemetry" aria-live="off"></span>
         </div>
       </footer>
     </div>
 
     <div class="modal-backdrop" id="modal" hidden>
+      <span class="modal-orbit-hint" aria-hidden="true">Glisser pour orienter · Esc pour fermer</span>
       <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
-        <div class="modal-media">
-          <canvas class="cloud-canvas" id="modal-cloud" aria-hidden="true"></canvas>
+        <div class="modal-top">
+          <div>
+            <p class="modal-kicker" id="modal-kicker"></p>
+            <h2 class="modal-title" id="modal-title"></h2>
+          </div>
+          <button type="button" class="modal-close" id="modal-close" aria-label="Fermer">${ICON_CLOSE}</button>
         </div>
-        <div class="modal-body">
-          <div class="modal-top">
-            <div>
-              <p class="modal-kicker" id="modal-kicker"></p>
-              <h2 class="modal-title" id="modal-title"></h2>
-            </div>
-            <button type="button" class="modal-close" id="modal-close" aria-label="Fermer">${ICON_CLOSE}</button>
-          </div>
-          <p class="modal-summary" id="modal-summary"></p>
-          <div class="modal-foot">
-            <span class="modal-stack" id="modal-stack"></span>
-            <a id="modal-link" class="modal-link" href="#" target="_blank" rel="noopener noreferrer">Voir ↗</a>
-          </div>
+        <p class="modal-summary" id="modal-summary"></p>
+        <div class="modal-foot">
+          <span class="modal-stack" id="modal-stack"></span>
+          <a id="modal-link" class="modal-link" href="#" target="_blank" rel="noopener noreferrer">Voir ↗</a>
         </div>
       </div>
     </div>
   `;
-}
-
-function initAmbientPointer(): void {
-  const reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const fineMq = window.matchMedia('(pointer: fine)');
-  const dot = document.getElementById('pointer-dot');
-
-  let tx = window.innerWidth * 0.5;
-  let ty = window.innerHeight * 0.3;
-  let dx = tx;
-  let dy = ty;
-  let rafId = 0;
-
-  const isEnabled = () => !reducedMq.matches && fineMq.matches;
-
-  const hideDot = () => {
-    if (!dot) return;
-    dot.style.opacity = '0';
-    dot.classList.remove('is-hover');
-  };
-
-  const stopLoop = () => {
-    if (rafId !== 0) {
-      window.cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
-  };
-
-  const tick = () => {
-    dx += (tx - dx) * 0.18;
-    dy += (ty - dy) * 0.18;
-    if (dot) dot.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
-    if (Math.abs(tx - dx) < 0.1 && Math.abs(ty - dy) < 0.1) {
-      rafId = 0;
-      return;
-    }
-    rafId = window.requestAnimationFrame(tick);
-  };
-
-  const onMove = (e: PointerEvent) => {
-    if (!isEnabled() || e.pointerType !== 'mouse') {
-      hideDot();
-      stopLoop();
-      return;
-    }
-    tx = e.clientX;
-    ty = e.clientY;
-    document.documentElement.style.setProperty('--mx', `${tx}px`);
-    document.documentElement.style.setProperty('--my', `${ty}px`);
-    if (dot) {
-      dot.style.opacity = '1';
-      const interactive = Boolean((e.target as HTMLElement | null)?.closest('a, button'));
-      dot.classList.toggle('is-hover', interactive);
-    }
-    if (rafId === 0) rafId = window.requestAnimationFrame(tick);
-  };
-
-  const onModeChange = () => {
-    if (!isEnabled()) {
-      stopLoop();
-      hideDot();
-    }
-  };
-
-  const onResize = () => {
-    tx = Math.min(tx, window.innerWidth);
-    ty = Math.min(ty, window.innerHeight);
-    dx = tx;
-    dy = ty;
-    hideDot();
-    stopLoop();
-  };
-
-  window.addEventListener('pointermove', onMove, { passive: true });
-  window.addEventListener('resize', onResize, { passive: true });
-  document.addEventListener('mouseleave', hideDot);
-  reducedMq.addEventListener('change', onModeChange);
-  fineMq.addEventListener('change', onModeChange);
 }
 
 function initReveals(): void {
@@ -236,7 +152,7 @@ function initReveals(): void {
         }
       }
     },
-    { threshold: 0.12 },
+    { threshold: 0.1 },
   );
   items.forEach((el) => io.observe(el));
 }
@@ -260,45 +176,183 @@ function bootstrap(): void {
   if (!root) return;
 
   render(root);
-  initAmbientPointer();
+  initMagneticPointer();
   initReveals();
 
-  // Mount live procedural 3D dot-cloud sculptures
-  const heroCanvas = document.getElementById('hero-cloud') as HTMLCanvasElement | null;
-  if (heroCanvas) new DotCloudCanvas(heroCanvas, 'torus', true);
-
-  document.querySelectorAll<HTMLCanvasElement>('[data-cloud]').forEach((canvas) => {
-    const kind = canvas.dataset.cloud as Project['cloud'];
-    new DotCloudCanvas(canvas, kind, false);
-  });
-
+  const canvas = document.getElementById('monolith-canvas') as HTMLCanvasElement;
+  const telemetryEl = document.getElementById('engine-telemetry');
+  const progressEl = document.getElementById('scroll-progress');
   const modal = document.getElementById('modal') as HTMLElement;
   const sheet = modal.querySelector('.modal-sheet') as HTMLElement;
-  const modalCanvas = document.getElementById('modal-cloud') as HTMLCanvasElement;
-  let modalCloud: DotCloudCanvas | null = null;
+
+  const engine = new ParticleMonolithEngine(canvas, (stats) => {
+    if (telemetryEl) {
+      telemetryEl.textContent = `${stats.count.toLocaleString('fr-FR')} pts · ${stats.renderer} · ${stats.fps} fps`;
+    }
+  });
+  const shellEl = document.querySelector<HTMLElement>('.shell');
+
+  type StageName = 'hero' | 'skills' | 'projects' | 'contact';
+  let activeStage: StageName = 'hero';
+  let modalOpen = false;
   let lastFocused: HTMLElement | null = null;
 
+  const applyStageFrame = (stage: StageName) => {
+    const narrow = window.innerWidth < 900;
+    if (modalOpen) {
+      if (narrow) engine.setFrame(0, 0.34, 0.62);
+      else engine.setFrame(-0.34, 0, 0.92);
+      return;
+    }
+    if (stage === 'hero') {
+      engine.setFrame(narrow ? 0 : 0.35, narrow ? -0.26 : 0, narrow ? 0.68 : 0.88);
+    } else if (stage === 'skills') {
+      engine.setFrame(narrow ? 0.24 : 0.44, 0, narrow ? 0.56 : 0.78);
+    } else if (stage === 'projects') {
+      engine.setFrame(narrow ? 0.22 : 0.44, 0, narrow ? 0.58 : 0.82);
+    } else {
+      engine.setFrame(0, -0.34, narrow ? 0.72 : 0.94);
+    }
+  };
+
+  const stageDefaultManifold: Record<StageName, ManifoldId> = {
+    hero: 'knot',
+    skills: 'sphere',
+    projects: 'sphere',
+    contact: 'horizon',
+  };
+
+  applyStageFrame('hero');
+
+  // Scroll choreography: section morphs + hairline progress + scroll velocity warp
+  let lastScrollY = window.scrollY;
+  const updateScroll = () => {
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const pct = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+    if (progressEl) progressEl.style.transform = `scaleX(${pct.toFixed(4)})`;
+
+    const dy = window.scrollY - lastScrollY;
+    lastScrollY = window.scrollY;
+    engine.feedScrollVelocity(dy);
+  };
+  window.addEventListener('scroll', updateScroll, { passive: true });
+  window.addEventListener('resize', () => applyStageFrame(activeStage), { passive: true });
+
+  if ('IntersectionObserver' in window) {
+    const sectionObserver = new IntersectionObserver(
+      (entries) => {
+        if (modalOpen) return;
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const stage = (entry.target as HTMLElement).dataset.stage as StageName | undefined;
+          if (!stage || stage === activeStage) continue;
+          activeStage = stage;
+          applyStageFrame(stage);
+          engine.morphTo(stageDefaultManifold[stage]);
+        }
+      },
+      { rootMargin: '-35% 0px -35% 0px', threshold: 0 },
+    );
+    document.querySelectorAll<HTMLElement>('[data-stage]').forEach((sec) => {
+      sectionObserver.observe(sec);
+    });
+  }
+
+  // Hover/focus on Skills morphs the 18k-particle sculpture smoothly
+  const skillBtns = document.querySelectorAll<HTMLButtonElement>('[data-skill-manifold]');
+  skillBtns.forEach((btn) => {
+    const activate = () => {
+      if (modalOpen) return;
+      const m = btn.dataset.skillManifold as ManifoldId | undefined;
+      if (m) engine.morphTo(m);
+      skillBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+    };
+    btn.addEventListener('pointerenter', activate);
+    btn.addEventListener('focus', activate);
+    btn.addEventListener('click', activate);
+  });
+
+  // Hover/focus on Projects morphs the 18k-particle sculpture smoothly
+  const projectItems = document.querySelectorAll<HTMLElement>('[data-project-manifold]');
+  projectItems.forEach((item) => {
+    const activate = () => {
+      if (modalOpen) return;
+      const m = item.dataset.projectManifold as ManifoldId | undefined;
+      if (m) engine.morphTo(m);
+      projectItems.forEach((it) => it.classList.toggle('is-active', it === item));
+    };
+    item.addEventListener('pointerenter', activate);
+    item.addEventListener('focusin', activate);
+  });
+
+  // Direct 3D drag-to-orbit on empty space or modal orbit zone + click shockwave
+  let dragging = false;
+  let moved = false;
+  let startX = 0;
+  let startY = 0;
+  let lastX = 0;
+  let lastY = 0;
+
+  window.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const t = e.target as HTMLElement | null;
+    if (t?.closest('a, button, .modal-sheet, .header')) return;
+    dragging = true;
+    moved = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 4) moved = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      engine.addOrbitDelta(dx, dy);
+    },
+    { passive: true },
+  );
+
+  window.addEventListener('pointerup', (e) => {
+    if (!dragging) return;
+    dragging = false;
+    if (!moved) engine.triggerPulse(e.clientX, e.clientY);
+  });
+
+  window.addEventListener('pointercancel', () => {
+    dragging = false;
+  });
+
+  // Project Modal (glides the live WebGL sculpture into specimen spotlight)
   const openModal = (id: string) => {
     const project = PROJECTS.find((p) => p.id === id);
     if (!project) return;
     lastFocused = document.activeElement as HTMLElement | null;
     fillModal(project);
+    modalOpen = true;
     modal.hidden = false;
+    document.documentElement.setAttribute('data-modal', 'open');
+    if (shellEl) shellEl.inert = true;
     document.body.style.overflow = 'hidden';
-    if (!modalCloud) {
-      modalCloud = new DotCloudCanvas(modalCanvas, project.cloud, false);
-    } else {
-      modalCloud.setKind(project.cloud);
-    }
+    engine.morphTo(project.manifold);
+    applyStageFrame(activeStage);
     sheet.focus();
   };
 
   const closeModal = () => {
     if (modal.hidden) return;
+    modalOpen = false;
     modal.hidden = true;
+    document.documentElement.removeAttribute('data-modal');
+    if (shellEl) shellEl.inert = false;
     document.body.style.overflow = '';
-    modalCloud?.destroy();
-    modalCloud = null;
+    applyStageFrame(activeStage);
     lastFocused?.focus();
     lastFocused = null;
   };
@@ -312,35 +366,53 @@ function bootstrap(): void {
 
   document.getElementById('modal-close')?.addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeModal();
+    if (e.target === modal && !moved) closeModal();
   });
 
+  // Keyboard: modal focus trap + hidden Spacebar particle dispersion
   window.addEventListener('keydown', (e) => {
-    if (modal.hidden) return;
-    if (e.key === 'Escape') {
-      closeModal();
-    } else if (e.key === 'Tab') {
-      const focusables = Array.from(
-        sheet.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
-      );
-      if (focusables.length === 0) {
-        e.preventDefault();
-        sheet.focus();
-        return;
+    if (!modal.hidden) {
+      if (e.key === 'Escape') {
+        closeModal();
+      } else if (e.key === 'Tab') {
+        const focusables = Array.from(
+          sheet.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+        );
+        if (focusables.length === 0) {
+          e.preventDefault();
+          sheet.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (!sheet.contains(document.activeElement)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        } else if (e.shiftKey && (document.activeElement === first || document.activeElement === sheet)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (!sheet.contains(document.activeElement)) {
-        e.preventDefault();
-        (e.shiftKey ? last : first).focus();
-      } else if (e.shiftKey && (document.activeElement === first || document.activeElement === sheet)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
+      return;
     }
+
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const active = document.activeElement as HTMLElement | null;
+    if (e.code === 'Space' && !active?.matches('a, button, input, textarea')) {
+      e.preventDefault();
+      engine.setScatter(true);
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') engine.setScatter(false);
+  });
+
+  window.addEventListener('blur', () => {
+    engine.setScatter(false);
   });
 
   // Inline email copy feedback

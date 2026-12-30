@@ -1,21 +1,21 @@
 /* ==========================================================================
-   HUGO — MINERAL DOT-CLOUD THEME
-   Cohesive visual grammar: Bricolage Grotesque + Space Mono + Alabaster Dots
+   HUGO — MINERAL WEBGL MONOLITH
+   Ultra-minimal obsidian typography over a living 18,000-particle 3D field.
    ========================================================================== */
 
 :root {
-  --bg: #0a0a0b;
-  --surface: #111214;
-  --fg: #f1efe8;
-  --fg-muted: #a1a19b;
-  --fg-subtle: #8b8c87;
-  --accent: #dce6df;
-  --line: rgba(241, 239, 232, 0.14);
-  --line-strong: rgba(241, 239, 232, 0.34);
+  --bg: #08090a;
+  --fg: #f2f0e9;
+  --fg-muted: #a6a59f;
+  --fg-subtle: #8d8e89;
+  --accent: #dce8e0;
+  --line: rgba(242, 240, 233, 0.13);
+  --line-strong: rgba(242, 240, 233, 0.34);
+  --scrim: rgba(8, 9, 10, 0.72);
   --font-display: 'Bricolage Grotesque', ui-sans-serif, -apple-system, sans-serif;
   --font-mono: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --max-w: 1180px;
+  --max-w: 1220px;
 }
 
 *,
@@ -37,9 +37,8 @@ body {
   margin: 0;
   min-height: 100svh;
   background-color: var(--bg);
-  /* Subtle global dot-matrix rhythm tying UI to the 3D dot clouds */
-  background-image: radial-gradient(rgba(241, 239, 232, 0.055) 1px, transparent 1px);
-  background-size: 28px 28px;
+  background-image: radial-gradient(rgba(242, 240, 233, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
   color: var(--fg);
   overflow-x: clip;
   line-height: 1.5;
@@ -80,7 +79,7 @@ button {
   position: fixed;
   top: -64px;
   left: 20px;
-  z-index: 200;
+  z-index: 220;
   padding: 10px 14px;
   background: var(--fg);
   color: var(--bg);
@@ -93,17 +92,43 @@ button {
   top: 16px;
 }
 
-/* Soft studio light following mouse */
-.ambient-light {
+/* ==========================================================================
+   LIVING FULL-VIEWPORT WEBGL STAGE & SCROLL HAIRLINE
+   ========================================================================== */
+
+#monolith-canvas {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(
-    680px circle at var(--mx, 68vw) var(--my, 38vh),
-    rgba(220, 230, 223, 0.055),
-    transparent 62%
-  );
+  display: block;
+}
+
+/* Subtle architectural legibility gradient on left column so copy stays razor-clear */
+.stage-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 80% at 18% 50%, rgba(8, 9, 10, 0.78) 0%, rgba(8, 9, 10, 0.25) 55%, transparent 100%),
+    radial-gradient(circle at 50% 50%, transparent 52%, rgba(5, 6, 7, 0.62) 100%);
+}
+
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  z-index: 60;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+  opacity: 0.75;
 }
 
 /* Minimal dot cursor (desktop fine pointer only) */
@@ -112,7 +137,7 @@ button {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 150;
+  z-index: 170;
   width: 6px;
   height: 6px;
   margin: -3px 0 0 -3px;
@@ -122,7 +147,7 @@ button {
   opacity: 0;
   mix-blend-mode: difference;
   will-change: transform;
-  transition: width 200ms var(--ease), height 200ms var(--ease), margin 200ms var(--ease), opacity 200ms ease;
+  transition: width 220ms var(--ease), height 220ms var(--ease), margin 220ms var(--ease), opacity 220ms ease;
 }
 
 @media (pointer: fine) {
@@ -134,20 +159,26 @@ button {
     width: 26px;
     height: 26px;
     margin: -13px 0 0 -13px;
-    background: rgba(241, 239, 232, 0.92);
+    background: rgba(242, 240, 233, 0.92);
   }
 }
 
 .shell {
   position: relative;
-  z-index: 1;
+  z-index: 2;
+  transition: opacity 420ms var(--ease);
+}
+
+html[data-modal='open'] .shell {
+  opacity: 0.04;
+  pointer-events: none;
 }
 
 .container {
   width: 100%;
   max-width: var(--max-w);
   margin: 0 auto;
-  padding-inline: clamp(20px, 5vw, 48px);
+  padding-inline: clamp(20px, 5vw, 56px);
 }
 
 /* ==========================================================================
@@ -158,10 +189,10 @@ button {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(10, 10, 11, 0.78);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px dotted var(--line-strong);
+  background: rgba(8, 9, 10, 0.62);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px dotted var(--line);
 }
 
 .header-inner {
@@ -179,7 +210,8 @@ button {
   min-height: 44px;
   font-size: 16px;
   font-weight: 500;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
+  transition: transform 240ms var(--ease);
 }
 
 .wordmark-dot {
@@ -192,7 +224,7 @@ button {
 .nav {
   display: flex;
   align-items: center;
-  gap: clamp(14px, 3vw, 32px);
+  gap: clamp(14px, 3vw, 34px);
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--fg-muted);
@@ -202,7 +234,7 @@ button {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  transition: color 200ms var(--ease);
+  transition: color 200ms var(--ease), transform 240ms var(--ease);
 }
 
 .nav a:hover {
@@ -221,72 +253,62 @@ button {
 }
 
 /* ==========================================================================
-   HERO WITH 3D DOT-CLOUD SCULPTURE
+   HERO — FULL-VIEWPORT OPENING
    ========================================================================== */
 
 .hero {
-  padding-block: clamp(56px, 9vw, 108px) clamp(56px, 8vw, 96px);
-}
-
-.hero-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: clamp(28px, 5vw, 56px);
+  min-height: calc(100svh - 68px);
+  display: flex;
   align-items: center;
+  padding-block: clamp(56px, 10vw, 120px);
 }
 
-@media (min-width: 820px) {
-  .hero-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(320px, 0.95fr);
-  }
+.hero-copy {
+  max-width: 560px;
 }
 
 .hero-name {
   margin: 0;
-  font-size: clamp(3.8rem, 10.5vw, 7.8rem);
+  font-size: clamp(4.2rem, 11.5vw, 8.8rem);
   font-weight: 500;
-  line-height: 0.92;
-  letter-spacing: -0.048em;
+  line-height: 0.9;
+  letter-spacing: -0.052em;
 }
 
 .hero-line {
-  margin: clamp(18px, 2.8vw, 28px) 0 0;
-  max-width: 30ch;
-  font-size: clamp(1.1rem, 2vw, 1.48rem);
+  margin: clamp(20px, 3vw, 30px) 0 0;
+  max-width: 28ch;
+  font-size: clamp(1.12rem, 2.1vw, 1.52rem);
   font-weight: 300;
   letter-spacing: -0.015em;
   color: var(--fg-muted);
   line-height: 1.4;
 }
 
-.hero-cloud-wrap {
-  position: relative;
-  aspect-ratio: 1 / 1;
-  max-width: 460px;
-  width: 100%;
-  justify-self: center;
+/* Masked typographic reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 760ms var(--ease), transform 760ms var(--ease);
 }
 
-@media (min-width: 820px) {
-  .hero-cloud-wrap {
-    justify-self: end;
-  }
-}
-
-.cloud-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 /* ==========================================================================
-   SECTIONS
+   SECTIONS — ASYMMETRIC COLUMN LEAVING SPACE FOR THE 3D SCULPTURE
    ========================================================================== */
 
 .section {
-  padding-block: clamp(64px, 9vw, 118px);
-  border-top: 1px dotted var(--line-strong);
+  padding-block: clamp(80px, 12vw, 152px);
+  border-top: 1px dotted var(--line);
   scroll-margin-top: 68px;
+}
+
+.section-col {
+  max-width: 620px;
 }
 
 .section-label {
@@ -309,19 +331,8 @@ button {
   background: var(--fg-subtle);
 }
 
-.reveal {
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 680ms var(--ease), transform 680ms var(--ease);
-}
-
-.reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
 /* ==========================================================================
-   COMPÉTENCES
+   COMPÉTENCES (HOVER MORPHS THE 18,000-PARTICLE SCULPTURE LIVE)
    ========================================================================== */
 
 .skills-list {
@@ -329,23 +340,27 @@ button {
 }
 
 .skill-row {
+  width: 100%;
+  text-align: left;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 8px 24px;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 6px 20px;
   align-items: baseline;
-  padding-block: clamp(18px, 2.4vw, 26px);
+  padding-block: clamp(18px, 2.2vw, 24px);
   border-bottom: 1px dotted var(--line);
-  transition: border-color 240ms var(--ease), padding-inline-start 300ms var(--ease);
+  transition: border-color 260ms var(--ease), padding-inline-start 320ms var(--ease);
 }
 
-@media (min-width: 700px) {
+@media (min-width: 620px) {
   .skill-row {
-    grid-template-columns: 64px minmax(180px, 0.7fr) minmax(0, 1fr);
+    grid-template-columns: 52px minmax(160px, 0.7fr) minmax(0, 1fr);
   }
 }
 
-.skill-row:hover {
-  border-bottom-color: var(--fg-muted);
+.skill-row:hover,
+.skill-row:focus-visible,
+.skill-row.is-active {
+  border-bottom-color: var(--fg);
   padding-inline-start: 10px;
 }
 
@@ -356,19 +371,19 @@ button {
 }
 
 .skill-name {
-  font-size: clamp(1.45rem, 2.6vw, 2.05rem);
+  font-size: clamp(1.45rem, 2.5vw, 2rem);
   font-weight: 400;
   letter-spacing: -0.03em;
 }
 
 .skill-scope {
   grid-column: 2;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 300;
   color: var(--fg-muted);
 }
 
-@media (min-width: 700px) {
+@media (min-width: 620px) {
   .skill-scope {
     grid-column: auto;
     text-align: right;
@@ -376,98 +391,77 @@ button {
 }
 
 /* ==========================================================================
-   PROJETS — PROCEDURAL DOT-CLOUD PLATES
+   PROJETS — SCULPTURAL INDEX (HOVER MORPHS SCULPTURE · CLICK OPENS 3D SHEET)
    ========================================================================== */
 
-.projects-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: clamp(32px, 4.5vw, 54px) clamp(24px, 3vw, 40px);
+.projects-list {
+  border-top: 1px dotted var(--line);
 }
 
-@media (min-width: 760px) {
-  .projects-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.project-card {
+.project-item {
   position: relative;
-  display: block;
+  border-bottom: 1px dotted var(--line);
+  transition: border-color 260ms var(--ease);
+}
+
+.project-item:hover,
+.project-item:focus-within,
+.project-item.is-active {
+  border-bottom-color: var(--fg);
+}
+
+.project-trigger {
   width: 100%;
   text-align: left;
-}
-
-.project-hit {
-  text-align: left;
-  transition: opacity 220ms var(--ease);
-}
-
-.project-hit::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
-.project-media {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  background: radial-gradient(circle at 50% 50%, #151618 0%, #0d0e10 72%, #0a0a0b 100%);
-  border: 1px dotted var(--line-strong);
-  margin-bottom: 16px;
-  transition: border-color 300ms var(--ease), transform 520ms var(--ease);
-}
-
-.project-card:hover .project-media,
-.project-card:focus-within .project-media {
-  border-color: var(--fg);
-}
-
-.project-card:hover .cloud-canvas,
-.project-card:focus-within .cloud-canvas {
-  transform: scale(1.045);
-}
-
-.project-media .cloud-canvas {
-  transition: transform 640ms var(--ease);
-}
-
-.project-index-mark {
-  position: absolute;
-  top: 14px;
-  left: 16px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: var(--fg-subtle);
-  pointer-events: none;
-}
-
-.project-meta {
-  display: flex;
-  flex-wrap: wrap;
+  padding-block: clamp(24px, 3.2vw, 36px);
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  gap: 8px 20px;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 6px 16px;
+  transition: padding-inline-start 320ms var(--ease);
+}
+
+.project-item:hover .project-trigger,
+.project-item:focus-within .project-trigger {
+  padding-inline-start: 10px;
+}
+
+.project-idx {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-subtle);
+}
+
+.project-head {
+  display: grid;
+  gap: 6px;
 }
 
 .project-title {
   margin: 0;
-  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+  font-size: clamp(1.65rem, 3.2vw, 2.55rem);
   font-weight: 400;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
 }
 
-.project-card:hover .project-hit {
-  opacity: 0.78;
-}
-
-.project-info {
+.project-meta {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--fg-subtle);
-  white-space: nowrap;
+}
+
+.project-arrow {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--fg-subtle);
+  transition: transform 280ms var(--ease), color 220ms var(--ease);
+}
+
+.project-item:hover .project-arrow,
+.project-item:focus-within .project-arrow {
+  color: var(--fg);
+  transform: translate(4px, -4px);
 }
 
 /* ==========================================================================
@@ -475,7 +469,10 @@ button {
    ========================================================================== */
 
 .contact {
-  padding-block: clamp(72px, 11vw, 140px) clamp(56px, 8vw, 92px);
+  min-height: 68svh;
+  display: flex;
+  align-items: center;
+  padding-block: clamp(80px, 12vw, 152px) clamp(64px, 9vw, 112px);
 }
 
 .contact-email-wrap {
@@ -489,9 +486,9 @@ button {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-size: clamp(1.65rem, 4.6vw, 3.6rem);
+  font-size: clamp(1.65rem, 4.8vw, 3.8rem);
   font-weight: 400;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.042em;
   line-height: 1.1;
   border-bottom: 1px dotted var(--line-strong);
   padding-bottom: 4px;
@@ -506,14 +503,14 @@ button {
 
 .copy-btn {
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 18px;
   border: 1px dotted var(--line-strong);
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--fg-muted);
-  transition: color 200ms var(--ease), border-color 200ms var(--ease);
+  transition: color 200ms var(--ease), border-color 200ms var(--ease), transform 240ms var(--ease);
 }
 
 .copy-btn:hover {
@@ -535,7 +532,7 @@ button {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  transition: color 200ms var(--ease);
+  transition: color 200ms var(--ease), transform 240ms var(--ease);
 }
 
 .contact-links a:hover {
@@ -543,8 +540,8 @@ button {
 }
 
 .footer {
-  padding-block: 28px;
-  border-top: 1px dotted var(--line-strong);
+  padding-block: 26px;
+  border-top: 1px dotted var(--line);
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--fg-subtle);
@@ -552,52 +549,74 @@ button {
 
 .footer-inner {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
+  gap: 12px 20px;
 }
 
 /* ==========================================================================
-   PROJECT DETAIL MODAL (LIVE DOT-CLOUD)
+   PROJECT 3D SPECIMEN MODAL (OPEN SPACE LEFT FOR LIVE ORBITABLE WEBGL STAGE)
    ========================================================================== */
 
 .modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 120;
-  background: rgba(6, 6, 7, 0.84);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   display: grid;
-  place-items: center;
-  padding: clamp(16px, 4vw, 40px);
+  grid-template-columns: 1fr;
+  align-items: end;
+  padding: clamp(16px, 3.5vw, 44px);
+  pointer-events: auto;
+}
+
+@media (min-width: 900px) {
+  .modal-backdrop {
+    grid-template-columns: 1fr min(460px, 44vw);
+    align-items: center;
+  }
 }
 
 .modal-backdrop[hidden] {
   display: none;
 }
 
+.modal-orbit-hint {
+  display: none;
+  align-self: end;
+  justify-self: start;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--fg-subtle);
+  pointer-events: none;
+}
+
+@media (min-width: 900px) {
+  .modal-orbit-hint {
+    display: block;
+  }
+}
+
 .modal-sheet {
-  width: min(740px, 100%);
-  max-height: 90svh;
+  grid-column: 1;
+  width: 100%;
+  max-height: 82svh;
   overflow-y: auto;
-  background: #0e0f11;
+  background: rgba(11, 12, 14, 0.84);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
   border: 1px dotted var(--line-strong);
+  padding: clamp(24px, 3.5vw, 38px);
   color-scheme: dark;
   scrollbar-width: thin;
   outline: none;
 }
 
-.modal-media {
-  width: 100%;
-  height: min(330px, 40svh);
-  background: radial-gradient(circle at 50% 50%, #17181b 0%, #0d0e10 75%, #0a0a0b 100%);
-  border-bottom: 1px dotted var(--line);
-  overflow: hidden;
-}
-
-.modal-body {
-  padding: clamp(22px, 3.8vw, 36px);
+@media (min-width: 900px) {
+  .modal-sheet {
+    grid-column: 2;
+  }
 }
 
 .modal-top {
@@ -605,11 +624,11 @@ button {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 
 .modal-kicker {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.08em;
@@ -618,9 +637,10 @@ button {
 
 .modal-title {
   margin: 0;
-  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  font-size: clamp(1.7rem, 3vw, 2.35rem);
   font-weight: 400;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
 }
 
 .modal-close {
@@ -645,12 +665,11 @@ button {
 }
 
 .modal-summary {
-  margin: 0 0 22px;
-  max-width: 58ch;
+  margin: 0 0 26px;
   font-size: 15.5px;
   font-weight: 300;
   color: var(--fg-muted);
-  line-height: 1.6;
+  line-height: 1.62;
 }
 
 .modal-foot {
@@ -659,7 +678,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-top: 18px;
+  padding-top: 20px;
   border-top: 1px dotted var(--line);
 }
 
