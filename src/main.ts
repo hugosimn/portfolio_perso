@@ -190,6 +190,7 @@ function bootstrap(): void {
       telemetryEl.textContent = `${stats.count.toLocaleString('fr-FR')} pts · ${stats.renderer} · ${stats.fps} fps`;
     }
   });
+  const shellEl = document.querySelector<HTMLElement>('.shell');
 
   type StageName = 'hero' | 'skills' | 'projects' | 'contact';
   let activeStage: StageName = 'hero';
@@ -197,7 +198,7 @@ function bootstrap(): void {
   let lastFocused: HTMLElement | null = null;
 
   const applyStageFrame = (stage: StageName) => {
-    const narrow = window.innerWidth < 860;
+    const narrow = window.innerWidth < 900;
     if (modalOpen) {
       if (narrow) engine.setFrame(0, 0.34, 0.62);
       else engine.setFrame(-0.34, 0, 0.92);
@@ -210,7 +211,7 @@ function bootstrap(): void {
     } else if (stage === 'projects') {
       engine.setFrame(narrow ? 0.22 : 0.44, 0, narrow ? 0.58 : 0.82);
     } else {
-      engine.setFrame(0, -0.18, narrow ? 0.72 : 0.94);
+      engine.setFrame(0, -0.34, narrow ? 0.72 : 0.94);
     }
   };
 
@@ -250,7 +251,7 @@ function bootstrap(): void {
           engine.morphTo(stageDefaultManifold[stage]);
         }
       },
-      { threshold: 0.42 },
+      { rootMargin: '-35% 0px -35% 0px', threshold: 0 },
     );
     document.querySelectorAll<HTMLElement>('[data-stage]').forEach((sec) => {
       sectionObserver.observe(sec);
@@ -287,6 +288,8 @@ function bootstrap(): void {
   // Direct 3D drag-to-orbit on empty space or modal orbit zone + click shockwave
   let dragging = false;
   let moved = false;
+  let startX = 0;
+  let startY = 0;
   let lastX = 0;
   let lastY = 0;
 
@@ -296,6 +299,8 @@ function bootstrap(): void {
     if (t?.closest('a, button, .modal-sheet, .header')) return;
     dragging = true;
     moved = false;
+    startX = e.clientX;
+    startY = e.clientY;
     lastX = e.clientX;
     lastY = e.clientY;
   });
@@ -306,7 +311,7 @@ function bootstrap(): void {
       if (!dragging) return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
-      if (Math.hypot(dx, dy) > 3) moved = true;
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 4) moved = true;
       lastX = e.clientX;
       lastY = e.clientY;
       engine.addOrbitDelta(dx, dy);
@@ -333,6 +338,7 @@ function bootstrap(): void {
     modalOpen = true;
     modal.hidden = false;
     document.documentElement.setAttribute('data-modal', 'open');
+    if (shellEl) shellEl.inert = true;
     document.body.style.overflow = 'hidden';
     engine.morphTo(project.manifold);
     applyStageFrame(activeStage);
@@ -344,6 +350,7 @@ function bootstrap(): void {
     modalOpen = false;
     modal.hidden = true;
     document.documentElement.removeAttribute('data-modal');
+    if (shellEl) shellEl.inert = false;
     document.body.style.overflow = '';
     applyStageFrame(activeStage);
     lastFocused?.focus();
@@ -392,6 +399,7 @@ function bootstrap(): void {
       return;
     }
 
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     const active = document.activeElement as HTMLElement | null;
     if (e.code === 'Space' && !active?.matches('a, button, input, textarea')) {
       e.preventDefault();
@@ -401,6 +409,10 @@ function bootstrap(): void {
 
   window.addEventListener('keyup', (e) => {
     if (e.code === 'Space') engine.setScatter(false);
+  });
+
+  window.addEventListener('blur', () => {
+    engine.setScatter(false);
   });
 
   // Inline email copy feedback

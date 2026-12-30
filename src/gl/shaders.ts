@@ -60,7 +60,7 @@ void main() {
   }
 
   // Secret Spacebar scatter / magnetic burst
-  if (u_scatter > 0.001) {
+  if (u_scatter > 0.001 && u_reduced < 0.5) {
     vec3 outDir = normalize(pos + vec3(a_seed.x - 0.5, a_seed.y - 1.0, a_seed.z - 0.5) * 0.5);
     pos += outDir * u_scatter * (0.65 + a_seed.z * 1.1);
   }

@@ -93,7 +93,7 @@ export class ParticleMonolithEngine {
   }
 
   morphTo(nextId: ManifoldId): void {
-    if (nextId === this.currentId && this.morph >= 0.99) return;
+    if (nextId === this.currentId) return;
     const next = this.manifolds.get(nextId);
     if (!next) return;
 
@@ -242,6 +242,12 @@ export class ParticleMonolithEngine {
     this.bufB = bindAttr('a_posB', this.currentPosB, gl.DYNAMIC_DRAW);
     this.bufSeed = bindAttr('a_seed', this.seeds, gl.STATIC_DRAW);
     if (!this.bufA || !this.bufB || !this.bufSeed) {
+      if (this.bufA) gl.deleteBuffer(this.bufA);
+      if (this.bufB) gl.deleteBuffer(this.bufB);
+      if (this.bufSeed) gl.deleteBuffer(this.bufSeed);
+      this.bufA = null;
+      this.bufB = null;
+      this.bufSeed = null;
       gl.deleteProgram(prog);
       return false;
     }
@@ -324,6 +330,8 @@ export class ParticleMonolithEngine {
     if (!shouldRun) {
       this.stop();
       this.morph = 1;
+      this.scatter = 0;
+      this.targetScatter = 0;
       this.smoothFrame = { ...this.targetFrame };
       this.renderOnce(0);
       return;

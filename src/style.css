@@ -170,7 +170,7 @@ button {
 }
 
 html[data-modal='open'] .shell {
-  opacity: 0.14;
+  opacity: 0.04;
   pointer-events: none;
 }
 
