@@ -695,6 +695,23 @@ html[data-modal='open'] .shell {
   opacity: 0.86;
 }
 
+.modal-link[hidden],
+.modal-private[hidden] {
+  display: none;
+}
+
+.modal-private {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px dotted var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--fg-subtle);
+}
+
 /* ==========================================================================
    REDUCED MOTION
    ========================================================================== */
