@@ -60,4 +60,26 @@ export const PROJECTS: Project[] = [
       'In-house AI ERP system ingesting customer purchase orders in any format, extracting structured data, and converting them into SAP orders with automated correction loops and result tracking.',
     stack: ['AI', 'Python', 'Automation', 'SAP', 'SQL'],
   },
+  {
+    id: 'internal-process-hub',
+    index: '03',
+    title: 'Internal Process Hub',
+    category: 'Python · React · SQL',
+    year: '2026',
+    manifold: 'lattice',
+    summary:
+      'Internal web platform hosting ~60 operational apps integrated with external APIs to streamline workflows and save significant time across multiple teams.',
+    stack: ['Python', 'React', 'SQL', 'External APIs'],
+  },
+  {
+    id: 'proactive-alerting',
+    index: '04',
+    title: 'Proactive Alerting Engine',
+    category: 'Python · SQL',
+    year: '2025',
+    manifold: 'terrain',
+    summary:
+      'Automated daily alerting system querying SQL operational data so employees stay proactive and receive their prioritized tasks every morning.',
+    stack: ['Python', 'SQL', 'Automation'],
+  },
 ];
