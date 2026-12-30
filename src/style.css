@@ -182,21 +182,26 @@ html[data-modal='open'] .shell {
 }
 
 /* ==========================================================================
-   HEADER
+   FLOATING TRANSPARENT NAVIGATION
    ========================================================================== */
 
 .header {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 40;
-  background: rgba(8, 9, 10, 0.62);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px dotted var(--line);
+  background: linear-gradient(
+    to bottom,
+    rgba(8, 9, 10, 0.72) 0%,
+    rgba(8, 9, 10, 0.28) 58%,
+    rgba(8, 9, 10, 0) 100%
+  );
+  pointer-events: none;
 }
 
 .header-inner {
-  height: 68px;
+  height: 76px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -210,12 +215,14 @@ html[data-modal='open'] .shell {
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--fg-muted);
+  pointer-events: auto;
 }
 
 .nav a {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+  text-shadow: 0 1px 14px rgba(8, 9, 10, 0.95);
   transition: color 200ms var(--ease), transform 240ms var(--ease);
 }
 
@@ -239,10 +246,10 @@ html[data-modal='open'] .shell {
    ========================================================================== */
 
 .hero {
-  min-height: calc(100svh - 68px);
+  min-height: 100svh;
   display: flex;
   align-items: center;
-  padding-block: clamp(56px, 10vw, 120px);
+  padding-block: clamp(96px, 12vw, 140px) clamp(56px, 10vw, 120px);
 }
 
 .hero-copy {
@@ -284,9 +291,9 @@ html[data-modal='open'] .shell {
    ========================================================================== */
 
 .section {
-  padding-block: clamp(80px, 12vw, 152px);
+  padding-block: clamp(88px, 12vw, 152px);
   border-top: 1px dotted var(--line);
-  scroll-margin-top: 68px;
+  scroll-margin-top: 76px;
 }
 
 .section-col {
