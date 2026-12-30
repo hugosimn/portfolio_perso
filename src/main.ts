@@ -53,10 +53,6 @@ function render(root: HTMLElement): void {
     <div class="shell">
       <header class="header">
         <div class="container header-inner">
-          <a href="#top" class="wordmark" data-magnetic>
-            <span class="wordmark-dot" aria-hidden="true"></span>
-            <span>${escapeHtml(PROFILE.name)}</span>
-          </a>
           <nav class="nav" aria-label="Navigation">
             <a href="#competences" data-magnetic>Compétences</a>
             <a href="#projets" data-magnetic>Projets</a>
