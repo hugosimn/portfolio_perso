@@ -224,8 +224,8 @@ function bootstrap(): void {
 
   const stageDefaultManifold: Record<StageName, ManifoldId> = {
     hero: 'knot',
-    skills: 'sphere',
-    projects: 'rings',
+    skills: 'skill-ai',
+    projects: 'project-mailgo',
     contact: 'horizon',
   };
 

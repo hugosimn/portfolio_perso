@@ -1,4 +1,17 @@
-export type ManifoldId = 'knot' | 'sphere' | 'rings' | 'terrain' | 'lattice' | 'horizon';
+export type ManifoldId =
+  | 'knot'
+  | 'horizon'
+  | 'skill-ai'
+  | 'skill-automation'
+  | 'skill-python'
+  | 'skill-react'
+  | 'skill-sql'
+  | 'skill-rust'
+  | 'project-mailgo'
+  | 'project-sap-erp'
+  | 'project-process-hub'
+  | 'project-alerting'
+  | 'project-moon';
 
 export interface Skill {
   index: string;
@@ -28,12 +41,12 @@ export const PROFILE = {
 } as const;
 
 export const SKILLS: Skill[] = [
-  { index: '01', name: 'AI', scope: 'Agents, RAG, evaluation', manifold: 'sphere' },
-  { index: '02', name: 'Automation', scope: 'Workflows, pipelines, webhooks', manifold: 'rings' },
-  { index: '03', name: 'Python', scope: 'FastAPI, async, data', manifold: 'knot' },
-  { index: '04', name: 'React', scope: 'TypeScript, fast interfaces', manifold: 'lattice' },
-  { index: '05', name: 'SQL', scope: 'PostgreSQL, indexing, pgvector', manifold: 'terrain' },
-  { index: '06', name: 'Rust', scope: 'Systems tools, CLI, performance', manifold: 'rings' },
+  { index: '01', name: 'AI', scope: 'Agents, RAG, evaluation', manifold: 'skill-ai' },
+  { index: '02', name: 'Automation', scope: 'Workflows, pipelines, webhooks', manifold: 'skill-automation' },
+  { index: '03', name: 'Python', scope: 'FastAPI, async, data', manifold: 'skill-python' },
+  { index: '04', name: 'React', scope: 'TypeScript, fast interfaces', manifold: 'skill-react' },
+  { index: '05', name: 'SQL', scope: 'PostgreSQL, indexing, pgvector', manifold: 'skill-sql' },
+  { index: '06', name: 'Rust', scope: 'Systems tools, CLI, performance', manifold: 'skill-rust' },
 ];
 
 export const PROJECTS: Project[] = [
@@ -43,7 +56,7 @@ export const PROJECTS: Project[] = [
     title: 'Mailgo',
     category: 'Rust · Desktop',
     year: '2026',
-    manifold: 'rings',
+    manifold: 'project-mailgo',
     summary:
       'High-volume multi-account desktop mail client for macOS and Windows built for 100k–1M messages across IMAP, Microsoft, and Google, powered by a decoupled Rust engine.',
     stack: ['Rust', 'Tauri 2', 'Svelte 5', 'TypeScript', 'Tokio'],
@@ -55,7 +68,7 @@ export const PROJECTS: Project[] = [
     title: 'AI Order-to-SAP ERP',
     category: 'AI · Automation',
     year: '2026',
-    manifold: 'sphere',
+    manifold: 'project-sap-erp',
     summary:
       'In-house AI ERP system ingesting customer purchase orders in any format, extracting structured data, and converting them into SAP orders with automated correction loops and result tracking.',
     stack: ['AI', 'Python', 'Automation', 'SAP', 'SQL'],
@@ -66,7 +79,7 @@ export const PROJECTS: Project[] = [
     title: 'Internal Process Hub',
     category: 'Python · React · SQL',
     year: '2026',
-    manifold: 'lattice',
+    manifold: 'project-process-hub',
     summary:
       'Internal web platform hosting ~60 operational apps integrated with external APIs to streamline workflows and save significant time across multiple teams.',
     stack: ['Python', 'React', 'SQL', 'External APIs'],
@@ -77,7 +90,7 @@ export const PROJECTS: Project[] = [
     title: 'Proactive Alerting Engine',
     category: 'Python · SQL',
     year: '2025',
-    manifold: 'terrain',
+    manifold: 'project-alerting',
     summary:
       'Automated daily alerting system querying SQL operational data so employees stay proactive and receive their prioritized tasks every morning.',
     stack: ['Python', 'SQL', 'Automation'],
@@ -88,7 +101,7 @@ export const PROJECTS: Project[] = [
     title: 'Moon',
     category: 'React Native · Mobile',
     year: '2026',
-    manifold: 'sphere',
+    manifold: 'project-moon',
     summary:
       'Offline-first, zero-network cycle and wellness tracking app for iOS and Android featuring daily symptom correlations, pregnancy and pill modes, medical PDF reports, and AES-256-GCM encrypted .moon backups.',
     stack: ['React Native', 'Expo', 'TypeScript', 'AES-256-GCM'],
